@@ -1,0 +1,96 @@
+# ============================================================================
+# BPMN-JVA21-CMNDA - Railway Profile
+# Spring Boot 3.2.0 + Camunda 7.20.0 + Java 21
+# ============================================================================
+
+spring:
+  datasource:
+    url: ${DATABASE_URL:jdbc:mysql://localhost:3306/bpmn_approval?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&connectTimeout=30000&socketTimeout=30000&useUnicode=true&characterEncoding=UTF-8}
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:12345678}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      leak-detection-threshold: 60000
+
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    date-format: yyyy-MM-dd'T'HH:mm:ss
+    time-zone: UTC
+
+# Camunda BPM Configuration
+camunda:
+  bpm:
+    admin-user:
+      id: ${CAMUNDA_ADMIN_USER:admin}
+      password: ${CAMUNDA_ADMIN_PASSWORD:admin}
+      firstName: Admin
+      lastName: System
+    database:
+      schema-update: true
+    filter:
+      create: All tasks
+    authorization:
+      enabled: false
+    history-level: full
+    default-serialization-format: application/json
+
+# Server Configuration
+server:
+  port: ${PORT:8080}
+  # Configuracion para proxy reverso de Railway
+  forward-headers-strategy: native
+  compression:
+    enabled: true
+    mime-types: text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json
+
+# SpringDoc OpenAPI / Swagger
+springdoc:
+  api-docs:
+    path: /api-docs
+    enabled: true
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+    operations-sorter: method
+    tags-sorter: alpha
+
+# Logging Configuration para Railway
+logging:
+  level:
+    root: INFO
+    com.bpmn: INFO
+    org.camunda: WARN
+    org.springframework.web: WARN
+    org.springframework.web.socket: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
+# Actuator Configuration
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: always
+      show-components: always
+  health:
+    db:
+      enabled: true
+    diskspace:
+      enabled: true
+  server:
+    port: ${PORT:8080}
+
+# Application Custom Properties
+app:
+  cors:
+    allowed-origins: ${FRONTEND_URL:http://localhost:4200},https://*.railway.app,https://*.up.railway.app

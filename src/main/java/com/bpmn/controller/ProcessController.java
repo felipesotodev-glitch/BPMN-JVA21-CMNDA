@@ -16,7 +16,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/process")
-@CrossOrigin(origins = "http://localhost:4200")
 @Tag(name = "Procesos BPMN", description = "API para gestion del proceso de aprobacion de 6 etapas")
 public class ProcessController {
 
