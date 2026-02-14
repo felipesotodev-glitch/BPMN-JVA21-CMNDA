@@ -42,19 +42,19 @@ Configuracion completa del proyecto BPMN-JVA21-CMNDA para despliegue en Railway,
 
 ## Archivos Afectados
 
-| Archivo | Accion | Descripcion |
-|---------|--------|-------------|
-| railway.json | Creado | Configuracion builder Nixpacks + deploy |
-| nixpacks.toml | Creado | Build commands + Java 21 SDK |
-| start.sh | Creado | Script de inicio optimizado para Railway |
-| Dockerfile.backup | Creado | Dockerfile alternativo con Java 21 |
-| .env.railway | Creado | Variables de entorno actuales (gitignored) |
-| .env.railway.example | Creado | Plantilla de variables de entorno |
-| .gitignore | Modificado | Agregado exclusion de .env.railway |
-| src/main/resources/application-railway.yml | Creado | Perfil Spring Boot para Railway |
-| src/main/resources/application.yml | Modificado | Agregado app.cors.allowed-origins |
-| src/main/java/com/bpmn/config/CorsConfig.java | Modificado | CORS dinamico via @Value |
-| src/main/java/com/bpmn/config/WebSocketConfig.java | Modificado | WebSocket origins dinamicos via @Value |
-| src/main/java/com/bpmn/controller/ProcessController.java | Modificado | Removido @CrossOrigin hardcodeado |
-| src/main/java/com/bpmn/controller/HealthController.java | Creado | Endpoint /api/process/health |
-| DOC/Guias/railway-deployment.md | Creado | Documentacion completa de despliegue |
+| Archivo                                                  | Accion     | Descripcion                                |
+| -------------------------------------------------------- | ---------- | ------------------------------------------ |
+| railway.json                                             | Creado     | Configuracion builder Nixpacks + deploy    |
+| nixpacks.toml                                            | Creado     | Build commands + Java 21 SDK               |
+| start.sh                                                 | Creado     | Script de inicio optimizado para Railway   |
+| Dockerfile.backup                                        | Creado     | Dockerfile alternativo con Java 21         |
+| .env.railway                                             | Creado     | Variables de entorno actuales (gitignored) |
+| .env.railway.example                                     | Creado     | Plantilla de variables de entorno          |
+| .gitignore                                               | Modificado | Agregado exclusion de .env.railway         |
+| src/main/resources/application-railway.yml               | Creado     | Perfil Spring Boot para Railway            |
+| src/main/resources/application.yml                       | Modificado | Agregado app.cors.allowed-origins          |
+| src/main/java/com/bpmn/config/CorsConfig.java            | Modificado | CORS dinamico via @Value                   |
+| src/main/java/com/bpmn/config/WebSocketConfig.java       | Modificado | WebSocket origins dinamicos via @Value     |
+| src/main/java/com/bpmn/controller/ProcessController.java | Modificado | Removido @CrossOrigin hardcodeado          |
+| src/main/java/com/bpmn/controller/HealthController.java  | Creado     | Endpoint /api/process/health               |
+| DOC/Guias/railway-deployment.md                          | Creado     | Documentacion completa de despliegue       |
