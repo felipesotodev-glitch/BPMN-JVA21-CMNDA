@@ -24,3 +24,5 @@ Thumbs.db
 # === Railway ===
 .env.railway
 railway-env-variables.txt
+
+backend/
