@@ -1,0 +1,76 @@
+{
+    "name": "project-lifecycle",
+    "description": "Ciclo de vida del proyecto BPMN Approval System",
+    "version": "1.0.0",
+    "updated": "2026-02-13",
+    "project": "BPMN Approval System",
+    "phases": {
+        "01_requirements": {
+            "name": "Requisitos y Planificacion",
+            "status": "completed",
+            "deliverables": [
+                "DOC/requisitos.txt - Documento de requisitos completo",
+                "Definicion de 6 etapas del proceso BPMN",
+                "Estructura JSON estandar",
+                "Endpoints REST API definidos",
+                "Arquitectura de carpetas definida"
+            ]
+        },
+        "02_backend_setup": {
+            "name": "Setup Backend (Spring Boot + Camunda)",
+            "status": "pending",
+            "deliverables": [
+                "pom.xml con dependencias",
+                "application.yml configurado",
+                "WebSocketConfig.java",
+                "ProcessStateDTO.java (modelo JSON)",
+                "approval-process.bpmn (proceso de 6 etapas)"
+            ]
+        },
+        "03_backend_logic": {
+            "name": "Logica de Negocio Backend",
+            "status": "pending",
+            "deliverables": [
+                "ProcessController.java (5 endpoints REST)",
+                "ProcessStateService.java (logica de estado)",
+                "ValidationDelegate.java (Etapa 1)",
+                "TechnicalValidationDelegate.java (Etapa 4)",
+                "FinalRegistryDelegate.java (Etapa 6)"
+            ]
+        },
+        "04_frontend_setup": {
+            "name": "Setup Frontend (Angular 20)",
+            "status": "pending",
+            "deliverables": [
+                "Angular CLI project con standalone components",
+                "Rutas configuradas (6 rutas)",
+                "proxy.conf.json",
+                "Interfaces TypeScript (models/)",
+                "Servicios base (ProcessService, WebSocketService)"
+            ]
+        },
+        "05_frontend_dashboard": {
+            "name": "Dashboard y Componentes UI",
+            "status": "pending",
+            "deliverables": [
+                "DashboardComponent con KPI cards y graficos",
+                "ProcessListComponent con tabla paginada",
+                "ProcessDetailComponent con linea de tiempo",
+                "TaskListComponent y TaskCompleteComponent",
+                "NewProcessComponent",
+                "Componentes shared (StatusBadge, StageTimeline, etc.)"
+            ]
+        },
+        "06_integration": {
+            "name": "Integracion y Testing",
+            "status": "pending",
+            "deliverables": [
+                "WebSocket funcionando end-to-end",
+                "Dashboard actualiza en tiempo real",
+                "Tests unitarios backend (>80% coverage)",
+                "Tests unitarios frontend (>80% coverage)",
+                "Tests E2E con Playwright"
+            ]
+        }
+    }
+}

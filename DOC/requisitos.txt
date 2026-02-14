@@ -1,0 +1,360 @@
+================================================================================
+       DOCUMENTO DE REQUISITOS - SISTEMA BPMN DE APROBACIONES
+================================================================================
+Proyecto  : BPMN Approval System
+Versión   : 1.0
+Fecha     : 2026-02-13
+Estado    : En desarrollo
+================================================================================
+
+1. DESCRIPCIÓN GENERAL
+--------------------------------------------------------------------------------
+   Generar un proceso BPMN (Business Process Model and Notation) que utilice un
+   JSON estándar para alimentar información en cada etapa de los procesos y vaya
+   armando un dashboard funcional en tiempo real basado en el estado del proceso.
+
+2. STACK TECNOLÓGICO
+--------------------------------------------------------------------------------
+   2.1. Motor BPMN       : Camunda 7.20.0
+   2.2. Backend           : Java 21 (C:\Program Files\Java\jdk-21)
+                            Spring Boot 3.2.0
+   2.3. Frontend          : Angular 20
+   2.4. Base de datos     : MySQL 8.x (Stored Procedures, sin ORM)
+   2.5. Comunicación RT   : WebSocket (STOMP + SockJS)
+   2.6. Build tool        : Maven
+
+3. PROCESO DE NEGOCIO
+--------------------------------------------------------------------------------
+   3.1. Tipo de proceso   : Aprobaciones
+   3.2. Total de etapas   : 6
+   3.3. Tipo de tareas    : Manuales y automáticas (mixtas)
+
+   3.4. Detalle de etapas:
+
+        Etapa 1 - Validación Automática (ServiceTask)
+           - Validación inicial de datos del formulario.
+           - Ejecución automática mediante delegado Java.
+           - Resultado: aprobado / rechazado.
+
+        Etapa 2 - Revisión Inicial (UserTask)
+           - Tarea manual asignada al usuario iniciador.
+           - El revisor verifica la información y adjuntos.
+           - Puede aprobar o devolver con observaciones.
+
+        Etapa 3 - Aprobación de Supervisor (UserTask)
+           - Tarea manual asignada al grupo "supervisors".
+           - El supervisor evalúa y aprueba o rechaza.
+
+        Etapa 4 - Validación Técnica (ServiceTask)
+           - Validación automática de criterios técnicos.
+           - Ejecución automática mediante delegado Java.
+           - Verifica cumplimiento de reglas de negocio.
+
+        Etapa 5 - Aprobación de Gerencia (UserTask)
+           - Tarea manual asignada al grupo "managers".
+           - Aprobación final de nivel gerencial.
+
+        Etapa 6 - Registro Final (ServiceTask)
+           - Registro automático en el sistema.
+           - Genera confirmación y cierra el proceso.
+
+4. ESTRUCTURA JSON ESTÁNDAR
+--------------------------------------------------------------------------------
+   Diseñado desde cero. Cada etapa produce y consume un JSON con la siguiente
+   estructura base:
+
+   {
+     "processInstanceId"    : "string",
+     "processDefinitionKey" : "string",
+     "businessKey"          : "string",
+     "status"               : "INITIATED | IN_PROGRESS | COMPLETED | REJECTED | CANCELLED",
+     "currentStage"         : "number (1-6)",
+     "startTime"            : "ISO 8601 datetime",
+     "endTime"              : "ISO 8601 datetime | null",
+     "stages": [
+       {
+         "stageNumber"      : "number",
+         "stageName"        : "string",
+         "status"           : "PENDING | IN_PROGRESS | COMPLETED | REJECTED | SKIPPED",
+         "assignee"         : "string | null",
+         "startTime"        : "ISO 8601 datetime | null",
+         "completionTime"   : "ISO 8601 datetime | null",
+         "durationInMillis" : "number | null",
+         "taskId"           : "string | null",
+         "comments"         : "string | null"
+       }
+     ],
+     "metrics": {
+       "totalDurationInMillis" : "number",
+       "completedStages"       : "number",
+       "pendingStages"         : "number",
+       "completionPercentage"  : "number (0-100)",
+       "bottleneckStage"       : "string"
+     }
+   }
+
+5. DASHBOARD
+--------------------------------------------------------------------------------
+   5.1. Métricas a visualizar:
+        - Estado actual de cada proceso activo.
+        - Etapa actual y porcentaje de avance.
+        - Cantidad de procesos por estado (iniciados, en progreso, completados,
+          rechazados, cancelados).
+        - Tareas pendientes de asignación.
+
+   5.2. Actualización       : En tiempo real vía WebSocket.
+   5.3. Tecnología visual   : Angular 20 + Chart.js (ng2-charts).
+   5.4. Componentes principales:
+        - Panel resumen con contadores por estado.
+        - Gráfico de barras / dona con distribución de estados.
+        - Tabla de procesos activos con indicador de etapa.
+        - Detalle de proceso con línea de tiempo de las 6 etapas.
+
+6. REQUISITOS FRONTEND (Angular 20)
+--------------------------------------------------------------------------------
+   6.1. Configuración general:
+        - Angular CLI 20.x con standalone components.
+        - Estilos: SCSS.
+        - Puerto de desarrollo: 4200.
+        - Proxy hacia backend en localhost:8080.
+
+   6.2. Dependencias principales:
+        - @angular/core 20.x
+        - @angular/router 20.x
+        - @angular/forms (ReactiveFormsModule)
+        - @stomp/ng2-stompjs 8.x        (WebSocket STOMP)
+        - sockjs-client 1.6.x            (Fallback WebSocket)
+        - chart.js 4.4.x                 (Gráficos)
+        - ng2-charts 5.x                 (Wrapper Angular para Chart.js)
+        - rxjs 7.8.x
+
+   6.3. Módulos / Rutas:
+        Ruta                         Componente              Descripción
+        ─────────────────────────────────────────────────────────────────
+        /                            DashboardComponent      Vista principal con resumen
+        /processes                   ProcessListComponent    Tabla de procesos activos
+        /processes/:id               ProcessDetailComponent  Detalle + línea de tiempo
+        /tasks                       TaskListComponent       Tareas pendientes
+        /tasks/:taskId/complete      TaskCompleteComponent   Formulario para completar tarea
+        /new                         NewProcessComponent     Iniciar nuevo proceso
+
+   6.4. Componentes UI:
+
+        a) DashboardComponent (página principal):
+           - 4 tarjetas resumen (KPI cards):
+             • Total procesos activos.
+             • Procesos completados.
+             • Procesos rechazados.
+             • Tareas pendientes.
+           - Gráfico de dona: distribución de procesos por estado
+             (INITIATED, IN_PROGRESS, COMPLETED, REJECTED, CANCELLED).
+           - Gráfico de barras: cantidad de procesos por etapa actual (1-6).
+           - Tabla rápida: últimos 10 procesos con columnas
+             [ID | Business Key | Estado | Etapa | % Avance | Acciones].
+
+        b) ProcessListComponent:
+           - Tabla paginada y filtrable con todos los procesos activos.
+           - Columnas: ID, Business Key, Estado, Etapa Actual, % Avance,
+             Fecha Inicio, Duración, Acciones (ver detalle).
+           - Filtros por estado y rango de fechas.
+           - Ordenación por cualquier columna.
+
+        c) ProcessDetailComponent:
+           - Cabecera con datos generales del proceso
+             (ID, Business Key, Estado, Fecha inicio/fin).
+           - Línea de tiempo horizontal con las 6 etapas:
+             • Cada nodo muestra: nombre, estado (icono + color), asignado,
+               duración, comentarios.
+             • Colores: verde=completado, azul=en progreso, gris=pendiente,
+               rojo=rechazado.
+           - Sección de métricas: porcentaje avance (progress bar),
+             duración total, etapa cuello de botella.
+           - Botón "Completar tarea" si hay tarea activa asignada al usuario.
+
+        d) TaskListComponent:
+           - Tabla con tareas pendientes (UserTasks activas).
+           - Columnas: Task ID, Nombre Tarea, Proceso ID, Asignado,
+             Fecha Creación, Acciones (completar).
+           - Filtro por asignado / grupo.
+
+        e) TaskCompleteComponent:
+           - Formulario reactivo para completar una tarea manual.
+           - Campos: Decisión (Aprobar / Rechazar), Comentarios (textarea).
+           - Validación de campos requeridos.
+           - Confirmación antes de enviar.
+
+        f) NewProcessComponent:
+           - Formulario reactivo para iniciar un nuevo proceso.
+           - Campos: Business Key (requerido), Descripción (opcional),
+             Datos adicionales (JSON libre, opcional).
+           - Validación y feedback visual al usuario.
+
+        g) Componentes compartidos (shared/):
+           - StatusBadgeComponent: badge con color según estado del proceso.
+           - StageTimelineComponent: línea de tiempo reutilizable de 6 etapas.
+           - ConfirmDialogComponent: diálogo de confirmación genérico.
+           - LoadingSpinnerComponent: indicador de carga.
+           - HeaderComponent: barra superior con navegación.
+           - SidebarComponent: menú lateral con enlaces a rutas.
+
+   6.5. Servicios Angular:
+
+        a) ProcessService (services/process.service.ts):
+           - startProcess(data): POST /api/process/start
+           - getProcessState(id): GET /api/process/{id}
+           - getActiveProcesses(): GET /api/process/active
+           - completeTask(taskId, data): POST /api/process/task/{taskId}/complete
+           - getPendingTasks(): GET /api/process/tasks
+           - Manejo centralizado de errores HTTP.
+           - Retorna Observables tipados con interfaces definidas.
+
+        b) WebSocketService (services/websocket.service.ts):
+           - Conexión STOMP sobre SockJS a ws://localhost:8080/ws.
+           - Suscripción a /topic/process-updates.
+           - Expone Observable<ProcessState> para que los componentes
+             se suscriban a actualizaciones en tiempo real.
+           - Reconexión automática ante desconexión (retry con backoff).
+           - Método connect(), disconnect(), onProcessUpdate().
+
+        c) DashboardService (services/dashboard.service.ts):
+           - Combina datos de ProcessService + WebSocketService.
+           - Calcula contadores por estado (BehaviorSubject).
+           - Provee datos formateados para los gráficos Chart.js.
+           - Actualiza automáticamente al recibir eventos WebSocket.
+
+   6.6. Interfaces TypeScript (models/):
+
+        a) process-state.model.ts:
+           - ProcessState: replica exacta del JSON estándar (sección 4).
+           - StageInfo: información de cada etapa.
+           - ProcessMetrics: métricas calculadas.
+           - Enums: ProcessStatus, StageStatus.
+
+        b) task.model.ts:
+           - TaskInfo: { id, name, assignee, created, processInstanceId }.
+           - TaskCompleteRequest: { decision, comments }.
+
+        c) dashboard.model.ts:
+           - DashboardSummary: { totalActive, completed, rejected, pendingTasks }.
+           - ChartData: estructura para alimentar ng2-charts.
+
+   6.7. Arquitectura de carpetas frontend:
+
+        BPMN-ANG20-CMNDA/
+        └── src/
+            ├── app/
+            │   ├── components/
+            │   │   ├── dashboard/
+            │   │   │   └── dashboard.component.ts|html|scss
+            │   │   ├── process-list/
+            │   │   │   └── process-list.component.ts|html|scss
+            │   │   ├── process-detail/
+            │   │   │   └── process-detail.component.ts|html|scss
+            │   │   ├── task-list/
+            │   │   │   └── task-list.component.ts|html|scss
+            │   │   ├── task-complete/
+            │   │   │   └── task-complete.component.ts|html|scss
+            │   │   ├── new-process/
+            │   │   │   └── new-process.component.ts|html|scss
+            │   │   └── shared/
+            │   │       ├── header/
+            │   │       ├── sidebar/
+            │   │       ├── status-badge/
+            │   │       ├── stage-timeline/
+            │   │       ├── confirm-dialog/
+            │   │       └── loading-spinner/
+            │   ├── services/
+            │   │   ├── process.service.ts
+            │   │   ├── websocket.service.ts
+            │   │   └── dashboard.service.ts
+            │   ├── models/
+            │   │   ├── process-state.model.ts
+            │   │   ├── task.model.ts
+            │   │   └── dashboard.model.ts
+            │   ├── guards/
+            │   │   └── auth.guard.ts          # (futuro) Protección de rutas
+            │   ├── interceptors/
+            │   │   └── error.interceptor.ts   # Manejo global de errores HTTP
+            │   ├── app.component.ts
+            │   ├── app.config.ts
+            │   └── app.routes.ts
+            ├── assets/
+            │   └── images/
+            ├── environments/
+            │   ├── environment.ts             # apiUrl: http://localhost:8080
+            │   └── environment.prod.ts        # apiUrl: producción
+            └── styles.scss                    # Estilos globales
+
+   6.8. Requisitos de UX/UI:
+        - Diseño responsive (desktop y tablet mínimo).
+        - Paleta de colores consistente para estados:
+          • Verde (#28a745)  → COMPLETED
+          • Azul  (#007bff)  → IN_PROGRESS
+          • Gris  (#6c757d)  → PENDING / INITIATED
+          • Rojo  (#dc3545)  → REJECTED
+          • Naranja(#fd7e14) → CANCELLED
+        - Feedback visual al usuario en cada acción
+          (toasts de éxito/error, spinners de carga).
+        - Transiciones suaves en actualización de datos en tiempo real.
+        - Tabla con paginación (10/25/50 registros por página).
+
+   6.9. Proxy de desarrollo (proxy.conf.json):
+        {
+          "/api": {
+            "target": "http://localhost:8080",
+            "secure": false
+          },
+          "/ws": {
+            "target": "http://localhost:8080",
+            "secure": false,
+            "ws": true
+          }
+        }
+
+7. ENDPOINTS REST API
+--------------------------------------------------------------------------------
+   POST   /api/process/start                  - Iniciar nuevo proceso
+   GET    /api/process/{processInstanceId}     - Obtener estado de un proceso
+   GET    /api/process/active                  - Listar procesos activos
+   POST   /api/process/task/{taskId}/complete  - Completar tarea manual
+   GET    /api/process/tasks                   - Listar tareas pendientes
+   WS     /ws (STOMP)                          - Canal WebSocket tiempo real
+          /topic/process-updates               - Tópico de actualizaciones
+
+8. ARQUITECTURA DE CARPETAS
+--------------------------------------------------------------------------------
+   BPMN/
+   ├── BPMN-JVA21-CMNDA/                 # Spring Boot + Camunda (Backend)
+   │   ├── src/main/java/com/bpmn/
+   │   │   ├── config/                   # WebSocket, CORS
+   │   │   ├── controller/               # REST Controllers
+   │   │   ├── delegate/                 # Camunda JavaDelegates
+   │   │   ├── listener/                 # Event listeners
+   │   │   ├── model/                    # DTOs y entidades
+   │   │   └── service/                  # Lógica de negocio
+   │   ├── src/main/resources/
+   │   │   ├── processes/                # Archivos .bpmn
+   │   │   └── application.yml           # Configuración
+   │   └── pom.xml
+   ├── BPMN-ANG20-CMNDA/                 # Angular 20 Dashboard (Frontend)
+   │   └── src/app/
+   │       ├── components/               # Componentes UI (ver sección 6.7)
+   │       ├── services/                 # Servicios HTTP + WebSocket
+   │       ├── models/                   # Interfaces TypeScript
+   │       ├── guards/                   # Guards de rutas
+   │       └── interceptors/             # Interceptores HTTP
+   └── DOC/
+       └── requisitos.txt                # Este documento
+
+9. REQUISITOS NO FUNCIONALES
+--------------------------------------------------------------------------------
+   8.1. El sistema debe soportar múltiples procesos concurrentes.
+   8.2. Las actualizaciones del dashboard deben reflejarse en menos de 1 segundo.
+   8.3. El JSON estándar debe ser consistente en todas las etapas.
+   8.4. Debe existir persistencia del estado de cada proceso.
+   8.5. CORS habilitado para comunicación frontend (localhost:4200) con
+        backend (localhost:8080).
+
+================================================================================
+                           FIN DEL DOCUMENTO
+================================================================================

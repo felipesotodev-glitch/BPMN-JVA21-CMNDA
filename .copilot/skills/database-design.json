@@ -1,0 +1,177 @@
+{
+    "name": "database-design",
+    "description": "Diseno de base de datos para el Sistema BPMN de Aprobaciones",
+    "version": "2.0.0",
+    "updated": "2026-02-14",
+    "project": "BPMN Approval System",
+    "database": {
+        "engine": "MySQL 8.x",
+        "access_pattern": "Solo Stored Procedures (sin ORM, sin JPA, sin Hibernate)",
+        "permissions": "Acceso completo (CREATE, ALTER, DROP, EXECUTE) - crear/modificar bases de datos, tablas, vistas, stored procedures",
+        "schema_changelog": "DOC/BD/ - cada cambio en BD debe generar/actualizar el archivo .sql Y ejecutarse de inmediato en el servidor",
+        "execution_rules": {
+            "rule": "Toda modificacion a la BD DEBE: 1) Actualizar DOC/BD/schema.sql 2) Ejecutarse inmediatamente en MySQL",
+            "mysql_bin": "C:\\Program Files\\MySQL\\MySQL Server 8.0\\bin\\mysql.exe",
+            "execute_sql_file": "cmd /c '\"C:\\Program Files\\MySQL\\MySQL Server 8.0\\bin\\mysql.exe\" -u root -p12345678 --default-character-set=utf8mb4 < \"path\\to\\file.sql\"'",
+            "execute_inline": "& \"C:\\Program Files\\MySQL\\MySQL Server 8.0\\bin\\mysql.exe\" -u root -p12345678 -e \"SQL_AQUI;\"",
+            "powershell_notes": [
+                "PowerShell no soporta operador < para redireccion de input",
+                "Para ejecutar archivos .sql usar: cmd /c con comillas simples envolventes",
+                "Para queries inline usar: & (call operator) con el path entre comillas",
+                "Siempre usar --default-character-set=utf8mb4 al ejecutar archivos .sql"
+            ]
+        },
+        "connection": {
+            "url": "jdbc:mysql://localhost:3306/bpmn_approval",
+            "driver": "com.mysql.cj.jdbc.Driver",
+            "username": "root",
+            "password": "12345678"
+        },
+        "spring_access": {
+            "technology": "Spring JDBC (JdbcTemplate + SimpleJdbcCall)",
+            "NO_usar": [
+                "Spring Data JPA",
+                "JpaRepository",
+                "Hibernate",
+                "@Entity",
+                "@Table",
+                "CrudRepository"
+            ],
+            "SI_usar": [
+                "JdbcTemplate",
+                "SimpleJdbcCall",
+                "NamedParameterJdbcTemplate",
+                "SqlParameterSource",
+                "MapSqlParameterSource",
+                "@Repository"
+            ]
+        }
+    },
+    "stored_procedures": {
+        "description": "Todos los accesos a datos se hacen via Stored Procedures de MySQL",
+        "naming_convention": "sp_{modulo}_{accion}",
+        "procedures": [
+            {
+                "name": "sp_process_get_state",
+                "description": "Obtener estado completo de un proceso por processInstanceId",
+                "params_in": [
+                    "p_process_instance_id VARCHAR"
+                ],
+                "returns": "JSON con estado del proceso, etapas y metricas"
+            },
+            {
+                "name": "sp_process_list_active",
+                "description": "Listar todos los procesos activos",
+                "params_in": [],
+                "returns": "ResultSet con procesos activos"
+            },
+            {
+                "name": "sp_process_save_state",
+                "description": "Guardar/actualizar estado de un proceso",
+                "params_in": [
+                    "p_process_instance_id VARCHAR",
+                    "p_business_key VARCHAR",
+                    "p_status VARCHAR",
+                    "p_current_stage INT",
+                    "p_start_time DATETIME",
+                    "p_end_time DATETIME"
+                ],
+                "returns": "void"
+            },
+            {
+                "name": "sp_stage_update",
+                "description": "Actualizar estado de una etapa especifica",
+                "params_in": [
+                    "p_process_instance_id VARCHAR",
+                    "p_stage_number INT",
+                    "p_status VARCHAR",
+                    "p_assignee VARCHAR",
+                    "p_task_id VARCHAR",
+                    "p_comments VARCHAR"
+                ],
+                "returns": "void"
+            },
+            {
+                "name": "sp_dashboard_summary",
+                "description": "Obtener resumen para el dashboard (KPIs)",
+                "params_in": [],
+                "returns": "Conteos por estado, etapa actual, tareas pendientes"
+            },
+            {
+                "name": "sp_task_list_pending",
+                "description": "Listar tareas pendientes de completar",
+                "params_in": [],
+                "returns": "ResultSet con tareas pendientes (taskId, processId, stage, assignee)"
+            }
+        ],
+        "example_call_java": "SimpleJdbcCall call = new SimpleJdbcCall(jdbcTemplate)\n    .withProcedureName(\"sp_process_get_state\")\n    .declareParameters(new SqlParameter(\"p_process_instance_id\", Types.VARCHAR));\nMap<String, Object> result = call.execute(new MapSqlParameterSource(\"p_process_instance_id\", processInstanceId));"
+    },
+    "schema": {
+        "description": "Tablas custom del proyecto (ademas de las ACT_* de Camunda)",
+        "tables": [
+            {
+                "name": "process_state",
+                "description": "Estado principal del proceso de aprobacion",
+                "columns": [
+                    "id BIGINT AUTO_INCREMENT PRIMARY KEY",
+                    "process_instance_id VARCHAR(64) UNIQUE NOT NULL",
+                    "process_definition_key VARCHAR(64) NOT NULL",
+                    "business_key VARCHAR(100) NOT NULL",
+                    "status ENUM('INITIATED','IN_PROGRESS','COMPLETED','REJECTED','CANCELLED') NOT NULL",
+                    "current_stage INT NOT NULL DEFAULT 1",
+                    "start_time DATETIME NOT NULL",
+                    "end_time DATETIME NULL",
+                    "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP",
+                    "updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+                ]
+            },
+            {
+                "name": "stage_info",
+                "description": "Informacion detallada de cada etapa por proceso",
+                "columns": [
+                    "id BIGINT AUTO_INCREMENT PRIMARY KEY",
+                    "process_instance_id VARCHAR(64) NOT NULL",
+                    "stage_number INT NOT NULL",
+                    "stage_name VARCHAR(100) NOT NULL",
+                    "status ENUM('PENDING','IN_PROGRESS','COMPLETED','REJECTED','SKIPPED') NOT NULL DEFAULT 'PENDING'",
+                    "assignee VARCHAR(64) NULL",
+                    "start_time DATETIME NULL",
+                    "completion_time DATETIME NULL",
+                    "duration_in_millis BIGINT NULL",
+                    "task_id VARCHAR(64) NULL",
+                    "comments TEXT NULL",
+                    "FOREIGN KEY (process_instance_id) REFERENCES process_state(process_instance_id)",
+                    "UNIQUE KEY uk_process_stage (process_instance_id, stage_number)"
+                ]
+            }
+        ]
+    },
+    "camunda_tables": {
+        "description": "Camunda genera automaticamente sus tablas de proceso en la misma BD MySQL",
+        "auto_generated": true,
+        "prefix": "ACT_",
+        "main_tables": [
+            "ACT_RU_EXECUTION (instancias de proceso activas)",
+            "ACT_RU_TASK (tareas activas)",
+            "ACT_RU_VARIABLE (variables de proceso)",
+            "ACT_HI_PROCINST (historial de procesos)",
+            "ACT_HI_ACTINST (historial de actividades)",
+            "ACT_HI_TASKINST (historial de tareas)",
+            "ACT_ID_USER (usuarios Camunda)",
+            "ACT_ID_GROUP (grupos Camunda)"
+        ]
+    },
+    "configuration": {
+        "spring_datasource": {
+            "url": "jdbc:mysql://localhost:3306/bpmn_approval?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true",
+            "driver": "com.mysql.cj.jdbc.Driver",
+            "username": "root",
+            "password": "12345678"
+        },
+        "camunda": {
+            "database_type": "mysql",
+            "admin_user": "admin",
+            "filter_create": "All tasks"
+        }
+    }
+}

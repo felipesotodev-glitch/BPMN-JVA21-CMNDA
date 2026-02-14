@@ -1,0 +1,73 @@
+{
+    "name": "devops-infrastructure",
+    "description": "Infraestructura y DevOps para el Sistema BPMN de Aprobaciones",
+    "version": "1.0.0",
+    "updated": "2026-02-13",
+    "project": "BPMN Approval System",
+    "infrastructure": [
+        {
+            "name": "Backend Server",
+            "description": "Spring Boot + Camunda embebido",
+            "technology": "Spring Boot 3.2.0 + Camunda 7.20.0",
+            "port": 8080,
+            "build": "mvn clean package",
+            "run": "mvn spring-boot:run",
+            "endpoints": [
+                "REST API: /api/process/*",
+                "WebSocket: /ws",
+                "Camunda Webapp: /camunda",
+                "MySQL: localhost:3306"
+            ]
+        },
+        {
+            "name": "Frontend Server",
+            "description": "Angular 20 development server",
+            "technology": "Angular CLI 20.x",
+            "port": 4200,
+            "build": "ng build",
+            "run": "ng serve",
+            "proxy": "proxy.conf.json -> localhost:8080"
+        },
+        {
+            "name": "Database",
+            "description": "MySQL con Stored Procedures (desarrollo y produccion)",
+            "connection": {
+                "type": "MySQL 8.x",
+                "url": "jdbc:mysql://localhost:3306/bpmn_approval",
+                "driver": "com.mysql.cj.jdbc.Driver",
+                "access_pattern": "Solo Stored Procedures via JdbcTemplate/SimpleJdbcCall"
+            }
+        }
+    ],
+    "deployment": {
+        "development": {
+            "steps": [
+                "1. cd BPMN-JVA21-CMNDA && mvn spring-boot:run (port 8080)",
+                "2. cd BPMN-ANG20-CMNDA && ng serve --proxy-config proxy.conf.json (port 4200)",
+                "3. Acceder a http://localhost:4200"
+            ]
+        },
+        "production": {
+            "steps": [
+                "1. Configurar MySQL con schema y Stored Procedures",
+                "2. Actualizar application.yml con datos de produccion",
+                "3. mvn clean package -Pprod",
+                "4. ng build --configuration production",
+                "5. Deploy backend JAR + frontend dist"
+            ]
+        }
+    },
+    "ci_cd": {
+        "platform": "GitHub Actions",
+        "triggers": [
+            "push to main",
+            "pull requests"
+        ],
+        "stages": [
+            "Build",
+            "Test",
+            "Quality Scan",
+            "Deploy"
+        ]
+    }
+}

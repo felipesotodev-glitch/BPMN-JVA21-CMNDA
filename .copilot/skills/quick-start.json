@@ -1,0 +1,53 @@
+{
+    "name": "quick-start",
+    "description": "Guia rapida para iniciar desarrollo del Sistema BPMN de Aprobaciones",
+    "version": "1.0.0",
+    "updated": "2026-02-13",
+    "project": "BPMN Approval System",
+    "prerequisites": {
+        "java": "Java 21 (C:\\Program Files\\Java\\jdk-21)",
+        "maven": "Maven 3.9+",
+        "mysql": "MySQL 8.x (corriendo en localhost:3306, schema: bpmn_approval)",
+        "node": "Node.js 18+ (para Angular CLI)",
+        "angular_cli": "Angular CLI 20.x (npm install -g @angular/cli@20)"
+    },
+    "setup_steps": [
+        {
+            "step": 1,
+            "title": "Iniciar Backend",
+            "command": "cd BPMN-JVA21-CMNDA && mvn spring-boot:run",
+            "description": "Arranca Spring Boot + Camunda en puerto 8080",
+            "verifications": [
+                "http://localhost:8080/camunda (Camunda Webapp - admin/admin)",
+                "http://localhost:8080/api/process/active (REST API)",
+                "MySQL corriendo en localhost:3306 con schema bpmn_approval"
+            ]
+        },
+        {
+            "step": 2,
+            "title": "Iniciar Frontend",
+            "command": "cd BPMN-ANG20-CMNDA && ng serve --proxy-config proxy.conf.json",
+            "description": "Arranca Angular en puerto 4200 con proxy a backend",
+            "verification": "http://localhost:4200"
+        },
+        {
+            "step": 3,
+            "title": "Probar proceso",
+            "description": "Iniciar un proceso de aprobacion via API",
+            "command": "curl -X POST http://localhost:8080/api/process/start -H \"Content-Type: application/json\" -d \"{\\\"businessKey\\\": \\\"REQ-001\\\"}\""
+        },
+        {
+            "step": 4,
+            "title": "Ver tareas pendientes",
+            "command": "curl http://localhost:8080/api/process/tasks",
+            "description": "Listar tareas manuales pendientes de completar"
+        }
+    ],
+    "troubleshooting": {
+        "port_8080_in_use": "Cambiar puerto en application.yml: server.port",
+        "maven_not_found": "Instalar Maven o usar ./mvnw (Maven Wrapper)",
+        "angular_cli_not_found": "npm install -g @angular/cli@20",
+        "cors_error": "Verificar @CrossOrigin en ProcessController",
+        "websocket_not_connecting": "Verificar WebSocketConfig y SockJS fallback"
+    }
+}

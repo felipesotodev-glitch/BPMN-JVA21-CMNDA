@@ -1,0 +1,120 @@
+{
+    "name": "architecture-patterns",
+    "description": "Patrones arquitectonicos para el Sistema BPMN de Aprobaciones",
+    "version": "1.0.0",
+    "updated": "2026-02-13",
+    "project": "BPMN Approval System",
+    "patterns": [
+        {
+            "name": "Backend Architecture",
+            "description": "Arquitectura de capas del backend Spring Boot + Camunda",
+            "layers": [
+                "Controller Layer (REST APIs - ProcessController)",
+                "Service Layer (ProcessStateService - logica de negocio)",
+                "Delegate Layer (JavaDelegates - tareas automaticas Camunda)",
+                "Listener Layer (Event listeners Camunda)",
+                "Repository Layer (JdbcTemplate - llamadas a Stored Procedures)",
+                "Model Layer (DTOs - ProcessStateDTO, StageInfo, ProcessMetrics)",
+                "Config Layer (WebSocket, CORS, DataSource)"
+            ],
+            "technologies": [
+                "Spring Boot 3.2.0",
+                "Camunda 7.20.0",
+                "Spring WebSocket (STOMP)",
+                "Spring JDBC (JdbcTemplate / SimpleJdbcCall)",
+                "MySQL (Stored Procedures)"
+            ],
+            "key_classes": {
+                "controller": "ProcessController.java",
+                "service": "ProcessStateService.java",
+                "delegates": [
+                    "ValidationDelegate.java (Etapa 1)",
+                    "TechnicalValidationDelegate.java (Etapa 4)",
+                    "FinalRegistryDelegate.java (Etapa 6)"
+                ],
+                "config": [
+                    "WebSocketConfig.java",
+                    "CorsConfig.java"
+                ],
+                "model": "ProcessStateDTO.java"
+            }
+        },
+        {
+            "name": "Frontend Architecture",
+            "description": "Arquitectura Angular 20 con Standalone Components",
+            "structure": [
+                "Components (Presentacion - dashboard, process-list, etc.)",
+                "Services (ProcessService, WebSocketService, DashboardService)",
+                "Models/Interfaces (ProcessState, TaskInfo, DashboardSummary)",
+                "Shared Components (StatusBadge, StageTimeline, Header, Sidebar)"
+            ],
+            "technologies": [
+                "Angular 20",
+                "Chart.js + ng2-charts",
+                "STOMP.js + SockJS",
+                "ReactiveFormsModule"
+            ],
+            "component_pattern": "Standalone Components (no NgModules)"
+        },
+        {
+            "name": "BPMN Process Architecture",
+            "description": "Proceso de aprobacion de 6 etapas con Camunda",
+            "process_key": "approval-process",
+            "stages": [
+                {
+                    "stage": 1,
+                    "name": "Validacion Automatica",
+                    "type": "ServiceTask",
+                    "delegate": "validationDelegate"
+                },
+                {
+                    "stage": 2,
+                    "name": "Revision Inicial",
+                    "type": "UserTask",
+                    "assignee": "${initiator}"
+                },
+                {
+                    "stage": 3,
+                    "name": "Aprobacion Supervisor",
+                    "type": "UserTask",
+                    "group": "supervisors"
+                },
+                {
+                    "stage": 4,
+                    "name": "Validacion Tecnica",
+                    "type": "ServiceTask",
+                    "delegate": "technicalValidationDelegate"
+                },
+                {
+                    "stage": 5,
+                    "name": "Aprobacion Gerencia",
+                    "type": "UserTask",
+                    "group": "managers"
+                },
+                {
+                    "stage": 6,
+                    "name": "Registro Final",
+                    "type": "ServiceTask",
+                    "delegate": "finalRegistryDelegate"
+                }
+            ]
+        },
+        {
+            "name": "Real-Time Communication",
+            "description": "WebSocket para actualizaciones en tiempo real del dashboard",
+            "protocol": "STOMP over SockJS",
+            "server_config": "WebSocketConfig.java",
+            "broker": "/topic",
+            "app_prefix": "/app",
+            "endpoint": "/ws",
+            "topic": "/topic/process-updates",
+            "flow": [
+                "1. Delegate/Service completa una etapa",
+                "2. ProcessStateService calcula nuevo estado",
+                "3. SimpMessagingTemplate envia a /topic/process-updates",
+                "4. Angular WebSocketService recibe y propaga via Observable",
+                "5. Dashboard se actualiza en tiempo real"
+            ]
+        }
+    ]
+}

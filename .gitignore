@@ -1,0 +1,22 @@
+# === Logs ===
+**/logs/
+
+# === Java / Maven ===
+**/target/
+*.class
+*.jar
+*.war
+
+# === IDE ===
+.idea/
+*.iml
+.vscode/
+*.swp
+
+# === OS ===
+Thumbs.db
+.DS_Store
+
+# === Temp ===
+*.tmp
+*.bak

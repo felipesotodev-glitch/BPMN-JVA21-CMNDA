@@ -1,0 +1,412 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  xmlns:camunda="http://camunda.org/schema/1.0/bpmn"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  id="Definitions_1"
+                  targetNamespace="http://bpmn.io/schema/bpmn"
+                  exporter="Camunda Modeler"
+                  exporterVersion="5.0.0">
+
+  <bpmn:process id="approval-process" name="Proceso de Aprobacion" isExecutable="true"
+                camunda:historyTimeToLive="180">
+
+    <!-- ==================== LISTENERS DE PROCESO ==================== -->
+    <bpmn:extensionElements>
+      <camunda:executionListener event="start" delegateExpression="${processStartListener}" />
+      <camunda:executionListener event="end" delegateExpression="${processEndListener}" />
+    </bpmn:extensionElements>
+
+    <!-- ==================== INICIO ==================== -->
+    <bpmn:startEvent id="StartEvent_1" name="Inicio" camunda:initiator="initiator">
+      <bpmn:outgoing>Flow_Start_to_Stage1</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <!-- ==================== ETAPA 1: Validacion Automatica (ServiceTask) ==================== -->
+    <bpmn:serviceTask id="Stage1_AutomaticValidation" name="Etapa 1: Validacion Automatica"
+                      camunda:delegateExpression="${validationDelegate}">
+      <bpmn:incoming>Flow_Start_to_Stage1</bpmn:incoming>
+      <bpmn:outgoing>Flow_Stage1_to_Gateway1</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <!-- Gateway despues de Etapa 1 -->
+    <bpmn:exclusiveGateway id="Gateway_Stage1" name="Validacion OK?">
+      <bpmn:incoming>Flow_Stage1_to_Gateway1</bpmn:incoming>
+      <bpmn:outgoing>Flow_Gateway1_to_Stage2</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Gateway1_to_Rejected</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <!-- ==================== ETAPA 2: Revision Inicial (UserTask) ==================== -->
+    <bpmn:userTask id="Stage2_InitialReview" name="Etapa 2: Revision Inicial"
+                   camunda:assignee="${initiator}">
+      <bpmn:extensionElements>
+        <camunda:taskListener event="create" delegateExpression="${taskAssignmentListener}" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Gateway1_to_Stage2</bpmn:incoming>
+      <bpmn:outgoing>Flow_Stage2_to_Gateway2</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <!-- Gateway despues de Etapa 2 -->
+    <bpmn:exclusiveGateway id="Gateway_Stage2" name="Aprobado en Revision?">
+      <bpmn:incoming>Flow_Stage2_to_Gateway2</bpmn:incoming>
+      <bpmn:outgoing>Flow_Gateway2_to_Stage3</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Gateway2_to_Rejected</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <!-- ==================== ETAPA 3: Aprobacion Supervisor (UserTask) ==================== -->
+    <bpmn:userTask id="Stage3_SupervisorApproval" name="Etapa 3: Aprobacion Supervisor"
+                   camunda:candidateGroups="supervisors">
+      <bpmn:extensionElements>
+        <camunda:taskListener event="create" delegateExpression="${taskAssignmentListener}" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Gateway2_to_Stage3</bpmn:incoming>
+      <bpmn:outgoing>Flow_Stage3_to_Gateway3</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <!-- Gateway despues de Etapa 3 -->
+    <bpmn:exclusiveGateway id="Gateway_Stage3" name="Aprobado por Supervisor?">
+      <bpmn:incoming>Flow_Stage3_to_Gateway3</bpmn:incoming>
+      <bpmn:outgoing>Flow_Gateway3_to_Stage4</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Gateway3_to_Rejected</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <!-- ==================== ETAPA 4: Validacion Tecnica (ServiceTask) ==================== -->
+    <bpmn:serviceTask id="Stage4_TechnicalValidation" name="Etapa 4: Validacion Tecnica"
+                      camunda:delegateExpression="${technicalValidationDelegate}">
+      <bpmn:incoming>Flow_Gateway3_to_Stage4</bpmn:incoming>
+      <bpmn:outgoing>Flow_Stage4_to_Gateway4</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <!-- Gateway despues de Etapa 4 -->
+    <bpmn:exclusiveGateway id="Gateway_Stage4" name="Validacion Tecnica OK?">
+      <bpmn:incoming>Flow_Stage4_to_Gateway4</bpmn:incoming>
+      <bpmn:outgoing>Flow_Gateway4_to_Stage5</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Gateway4_to_Rejected</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <!-- ==================== ETAPA 5: Aprobacion Gerencia (UserTask) ==================== -->
+    <bpmn:userTask id="Stage5_ManagerApproval" name="Etapa 5: Aprobacion Gerencia"
+                   camunda:candidateGroups="managers">
+      <bpmn:extensionElements>
+        <camunda:taskListener event="create" delegateExpression="${taskAssignmentListener}" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Gateway4_to_Stage5</bpmn:incoming>
+      <bpmn:outgoing>Flow_Stage5_to_Gateway5</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <!-- Gateway despues de Etapa 5 -->
+    <bpmn:exclusiveGateway id="Gateway_Stage5" name="Aprobado por Gerencia?">
+      <bpmn:incoming>Flow_Stage5_to_Gateway5</bpmn:incoming>
+      <bpmn:outgoing>Flow_Gateway5_to_Stage6</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Gateway5_to_Rejected</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <!-- ==================== ETAPA 6: Registro Final (ServiceTask) ==================== -->
+    <bpmn:serviceTask id="Stage6_FinalRegistry" name="Etapa 6: Registro Final"
+                      camunda:delegateExpression="${finalRegistryDelegate}">
+      <bpmn:incoming>Flow_Gateway5_to_Stage6</bpmn:incoming>
+      <bpmn:outgoing>Flow_Stage6_to_End</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <!-- ==================== FIN EXITOSO ==================== -->
+    <bpmn:endEvent id="EndEvent_Success" name="Proceso Completado">
+      <bpmn:incoming>Flow_Stage6_to_End</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <!-- ==================== FIN RECHAZADO ==================== -->
+    <bpmn:endEvent id="EndEvent_Rejected" name="Proceso Rechazado">
+      <bpmn:incoming>Flow_Gateway1_to_Rejected</bpmn:incoming>
+      <bpmn:incoming>Flow_Gateway2_to_Rejected</bpmn:incoming>
+      <bpmn:incoming>Flow_Gateway3_to_Rejected</bpmn:incoming>
+      <bpmn:incoming>Flow_Gateway4_to_Rejected</bpmn:incoming>
+      <bpmn:incoming>Flow_Gateway5_to_Rejected</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <!-- ==================== FLUJOS (Sequence Flows) ==================== -->
+
+    <!-- Inicio -> Etapa 1 -->
+    <bpmn:sequenceFlow id="Flow_Start_to_Stage1" sourceRef="StartEvent_1" targetRef="Stage1_AutomaticValidation" />
+
+    <!-- Etapa 1 -> Gateway 1 -->
+    <bpmn:sequenceFlow id="Flow_Stage1_to_Gateway1" sourceRef="Stage1_AutomaticValidation" targetRef="Gateway_Stage1" />
+
+    <!-- Gateway 1 -> Etapa 2 (validacion exitosa) -->
+    <bpmn:sequenceFlow id="Flow_Gateway1_to_Stage2" name="Si" sourceRef="Gateway_Stage1" targetRef="Stage2_InitialReview">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${validationResult == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+
+    <!-- Gateway 1 -> Rechazado -->
+    <bpmn:sequenceFlow id="Flow_Gateway1_to_Rejected" name="No" sourceRef="Gateway_Stage1" targetRef="EndEvent_Rejected">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${validationResult == false}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+
+    <!-- Etapa 2 -> Gateway 2 -->
+    <bpmn:sequenceFlow id="Flow_Stage2_to_Gateway2" sourceRef="Stage2_InitialReview" targetRef="Gateway_Stage2" />
+
+    <!-- Gateway 2 -> Etapa 3 (aprobado) -->
+    <bpmn:sequenceFlow id="Flow_Gateway2_to_Stage3" name="Aprobado" sourceRef="Gateway_Stage2" targetRef="Stage3_SupervisorApproval">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${approved == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+
+    <!-- Gateway 2 -> Rechazado -->
+    <bpmn:sequenceFlow id="Flow_Gateway2_to_Rejected" name="Rechazado" sourceRef="Gateway_Stage2" targetRef="EndEvent_Rejected">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${approved == false}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+
+    <!-- Etapa 3 -> Gateway 3 -->
+    <bpmn:sequenceFlow id="Flow_Stage3_to_Gateway3" sourceRef="Stage3_SupervisorApproval" targetRef="Gateway_Stage3" />
+
+    <!-- Gateway 3 -> Etapa 4 (aprobado) -->
+    <bpmn:sequenceFlow id="Flow_Gateway3_to_Stage4" name="Aprobado" sourceRef="Gateway_Stage3" targetRef="Stage4_TechnicalValidation">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${approved == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+
+    <!-- Gateway 3 -> Rechazado -->
+    <bpmn:sequenceFlow id="Flow_Gateway3_to_Rejected" name="Rechazado" sourceRef="Gateway_Stage3" targetRef="EndEvent_Rejected">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${approved == false}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+
+    <!-- Etapa 4 -> Gateway 4 -->
+    <bpmn:sequenceFlow id="Flow_Stage4_to_Gateway4" sourceRef="Stage4_TechnicalValidation" targetRef="Gateway_Stage4" />
+
+    <!-- Gateway 4 -> Etapa 5 (validacion tecnica exitosa) -->
+    <bpmn:sequenceFlow id="Flow_Gateway4_to_Stage5" name="Si" sourceRef="Gateway_Stage4" targetRef="Stage5_ManagerApproval">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${technicalValidationResult == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+
+    <!-- Gateway 4 -> Rechazado -->
+    <bpmn:sequenceFlow id="Flow_Gateway4_to_Rejected" name="No" sourceRef="Gateway_Stage4" targetRef="EndEvent_Rejected">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${technicalValidationResult == false}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+
+    <!-- Etapa 5 -> Gateway 5 -->
+    <bpmn:sequenceFlow id="Flow_Stage5_to_Gateway5" sourceRef="Stage5_ManagerApproval" targetRef="Gateway_Stage5" />
+
+    <!-- Gateway 5 -> Etapa 6 (aprobado) -->
+    <bpmn:sequenceFlow id="Flow_Gateway5_to_Stage6" name="Aprobado" sourceRef="Gateway_Stage5" targetRef="Stage6_FinalRegistry">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${approved == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+
+    <!-- Gateway 5 -> Rechazado -->
+    <bpmn:sequenceFlow id="Flow_Gateway5_to_Rejected" name="Rechazado" sourceRef="Gateway_Stage5" targetRef="EndEvent_Rejected">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${approved == false}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+
+    <!-- Etapa 6 -> Fin -->
+    <bpmn:sequenceFlow id="Flow_Stage6_to_End" sourceRef="Stage6_FinalRegistry" targetRef="EndEvent_Success" />
+
+  </bpmn:process>
+
+  <!-- ==================== DIAGRAMA BPMNDI ==================== -->
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="approval-process">
+
+      <!-- Start Event -->
+      <bpmndi:BPMNShape id="_BPMNShape_StartEvent_1" bpmnElement="StartEvent_1">
+        <dc:Bounds x="160" y="260" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="166" y="303" width="25" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+
+      <!-- Stage 1 -->
+      <bpmndi:BPMNShape id="Activity_Stage1_di" bpmnElement="Stage1_AutomaticValidation">
+        <dc:Bounds x="260" y="238" width="100" height="80" />
+      </bpmndi:BPMNShape>
+
+      <!-- Gateway 1 -->
+      <bpmndi:BPMNShape id="Gateway_Stage1_di" bpmnElement="Gateway_Stage1" isMarkerVisible="true">
+        <dc:Bounds x="420" y="253" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="410" y="223" width="70" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+
+      <!-- Stage 2 -->
+      <bpmndi:BPMNShape id="Activity_Stage2_di" bpmnElement="Stage2_InitialReview">
+        <dc:Bounds x="530" y="238" width="100" height="80" />
+      </bpmndi:BPMNShape>
+
+      <!-- Gateway 2 -->
+      <bpmndi:BPMNShape id="Gateway_Stage2_di" bpmnElement="Gateway_Stage2" isMarkerVisible="true">
+        <dc:Bounds x="690" y="253" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="672" y="223" width="87" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+
+      <!-- Stage 3 -->
+      <bpmndi:BPMNShape id="Activity_Stage3_di" bpmnElement="Stage3_SupervisorApproval">
+        <dc:Bounds x="800" y="238" width="100" height="80" />
+      </bpmndi:BPMNShape>
+
+      <!-- Gateway 3 -->
+      <bpmndi:BPMNShape id="Gateway_Stage3_di" bpmnElement="Gateway_Stage3" isMarkerVisible="true">
+        <dc:Bounds x="960" y="253" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="934" y="223" width="102" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+
+      <!-- Stage 4 -->
+      <bpmndi:BPMNShape id="Activity_Stage4_di" bpmnElement="Stage4_TechnicalValidation">
+        <dc:Bounds x="1070" y="238" width="100" height="80" />
+      </bpmndi:BPMNShape>
+
+      <!-- Gateway 4 -->
+      <bpmndi:BPMNShape id="Gateway_Stage4_di" bpmnElement="Gateway_Stage4" isMarkerVisible="true">
+        <dc:Bounds x="1230" y="253" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1208" y="223" width="94" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+
+      <!-- Stage 5 -->
+      <bpmndi:BPMNShape id="Activity_Stage5_di" bpmnElement="Stage5_ManagerApproval">
+        <dc:Bounds x="1340" y="238" width="100" height="80" />
+      </bpmndi:BPMNShape>
+
+      <!-- Gateway 5 -->
+      <bpmndi:BPMNShape id="Gateway_Stage5_di" bpmnElement="Gateway_Stage5" isMarkerVisible="true">
+        <dc:Bounds x="1500" y="253" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1478" y="223" width="94" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+
+      <!-- Stage 6 -->
+      <bpmndi:BPMNShape id="Activity_Stage6_di" bpmnElement="Stage6_FinalRegistry">
+        <dc:Bounds x="1610" y="238" width="100" height="80" />
+      </bpmndi:BPMNShape>
+
+      <!-- End Success -->
+      <bpmndi:BPMNShape id="EndEvent_Success_di" bpmnElement="EndEvent_Success">
+        <dc:Bounds x="1772" y="260" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1747" y="303" width="87" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+
+      <!-- End Rejected -->
+      <bpmndi:BPMNShape id="EndEvent_Rejected_di" bpmnElement="EndEvent_Rejected">
+        <dc:Bounds x="882" y="432" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="857" y="475" width="87" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+
+      <!-- ===== Sequence Flow Edges ===== -->
+
+      <!-- Start -> Stage 1 -->
+      <bpmndi:BPMNEdge id="Flow_Start_to_Stage1_di" bpmnElement="Flow_Start_to_Stage1">
+        <di:waypoint x="196" y="278" />
+        <di:waypoint x="260" y="278" />
+      </bpmndi:BPMNEdge>
+
+      <!-- Stage 1 -> Gateway 1 -->
+      <bpmndi:BPMNEdge id="Flow_Stage1_to_Gateway1_di" bpmnElement="Flow_Stage1_to_Gateway1">
+        <di:waypoint x="360" y="278" />
+        <di:waypoint x="420" y="278" />
+      </bpmndi:BPMNEdge>
+
+      <!-- Gateway 1 -> Stage 2 -->
+      <bpmndi:BPMNEdge id="Flow_Gateway1_to_Stage2_di" bpmnElement="Flow_Gateway1_to_Stage2">
+        <di:waypoint x="470" y="278" />
+        <di:waypoint x="530" y="278" />
+      </bpmndi:BPMNEdge>
+
+      <!-- Gateway 1 -> Rejected -->
+      <bpmndi:BPMNEdge id="Flow_Gateway1_to_Rejected_di" bpmnElement="Flow_Gateway1_to_Rejected">
+        <di:waypoint x="445" y="303" />
+        <di:waypoint x="445" y="450" />
+        <di:waypoint x="882" y="450" />
+      </bpmndi:BPMNEdge>
+
+      <!-- Stage 2 -> Gateway 2 -->
+      <bpmndi:BPMNEdge id="Flow_Stage2_to_Gateway2_di" bpmnElement="Flow_Stage2_to_Gateway2">
+        <di:waypoint x="630" y="278" />
+        <di:waypoint x="690" y="278" />
+      </bpmndi:BPMNEdge>
+
+      <!-- Gateway 2 -> Stage 3 -->
+      <bpmndi:BPMNEdge id="Flow_Gateway2_to_Stage3_di" bpmnElement="Flow_Gateway2_to_Stage3">
+        <di:waypoint x="740" y="278" />
+        <di:waypoint x="800" y="278" />
+      </bpmndi:BPMNEdge>
+
+      <!-- Gateway 2 -> Rejected -->
+      <bpmndi:BPMNEdge id="Flow_Gateway2_to_Rejected_di" bpmnElement="Flow_Gateway2_to_Rejected">
+        <di:waypoint x="715" y="303" />
+        <di:waypoint x="715" y="450" />
+        <di:waypoint x="882" y="450" />
+      </bpmndi:BPMNEdge>
+
+      <!-- Stage 3 -> Gateway 3 -->
+      <bpmndi:BPMNEdge id="Flow_Stage3_to_Gateway3_di" bpmnElement="Flow_Stage3_to_Gateway3">
+        <di:waypoint x="900" y="278" />
+        <di:waypoint x="960" y="278" />
+      </bpmndi:BPMNEdge>
+
+      <!-- Gateway 3 -> Stage 4 -->
+      <bpmndi:BPMNEdge id="Flow_Gateway3_to_Stage4_di" bpmnElement="Flow_Gateway3_to_Stage4">
+        <di:waypoint x="1010" y="278" />
+        <di:waypoint x="1070" y="278" />
+      </bpmndi:BPMNEdge>
+
+      <!-- Gateway 3 -> Rejected -->
+      <bpmndi:BPMNEdge id="Flow_Gateway3_to_Rejected_di" bpmnElement="Flow_Gateway3_to_Rejected">
+        <di:waypoint x="985" y="303" />
+        <di:waypoint x="985" y="450" />
+        <di:waypoint x="918" y="450" />
+      </bpmndi:BPMNEdge>
+
+      <!-- Stage 4 -> Gateway 4 -->
+      <bpmndi:BPMNEdge id="Flow_Stage4_to_Gateway4_di" bpmnElement="Flow_Stage4_to_Gateway4">
+        <di:waypoint x="1170" y="278" />
+        <di:waypoint x="1230" y="278" />
+      </bpmndi:BPMNEdge>
+
+      <!-- Gateway 4 -> Stage 5 -->
+      <bpmndi:BPMNEdge id="Flow_Gateway4_to_Stage5_di" bpmnElement="Flow_Gateway4_to_Stage5">
+        <di:waypoint x="1280" y="278" />
+        <di:waypoint x="1340" y="278" />
+      </bpmndi:BPMNEdge>
+
+      <!-- Gateway 4 -> Rejected -->
+      <bpmndi:BPMNEdge id="Flow_Gateway4_to_Rejected_di" bpmnElement="Flow_Gateway4_to_Rejected">
+        <di:waypoint x="1255" y="303" />
+        <di:waypoint x="1255" y="450" />
+        <di:waypoint x="918" y="450" />
+      </bpmndi:BPMNEdge>
+
+      <!-- Stage 5 -> Gateway 5 -->
+      <bpmndi:BPMNEdge id="Flow_Stage5_to_Gateway5_di" bpmnElement="Flow_Stage5_to_Gateway5">
+        <di:waypoint x="1440" y="278" />
+        <di:waypoint x="1500" y="278" />
+      </bpmndi:BPMNEdge>
+
+      <!-- Gateway 5 -> Stage 6 -->
+      <bpmndi:BPMNEdge id="Flow_Gateway5_to_Stage6_di" bpmnElement="Flow_Gateway5_to_Stage6">
+        <di:waypoint x="1550" y="278" />
+        <di:waypoint x="1610" y="278" />
+      </bpmndi:BPMNEdge>
+
+      <!-- Gateway 5 -> Rejected -->
+      <bpmndi:BPMNEdge id="Flow_Gateway5_to_Rejected_di" bpmnElement="Flow_Gateway5_to_Rejected">
+        <di:waypoint x="1525" y="303" />
+        <di:waypoint x="1525" y="450" />
+        <di:waypoint x="918" y="450" />
+      </bpmndi:BPMNEdge>
+
+      <!-- Stage 6 -> End Success -->
+      <bpmndi:BPMNEdge id="Flow_Stage6_to_End_di" bpmnElement="Flow_Stage6_to_End">
+        <di:waypoint x="1710" y="278" />
+        <di:waypoint x="1772" y="278" />
+      </bpmndi:BPMNEdge>
+
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+
+</bpmn:definitions>

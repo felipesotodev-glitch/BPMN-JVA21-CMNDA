@@ -1,0 +1,46 @@
+{
+    "name": "security-checklist",
+    "description": "Checklist de seguridad para el Sistema BPMN de Aprobaciones",
+    "version": "1.0.0",
+    "updated": "2026-02-13",
+    "project": "BPMN Approval System",
+    "commands": [
+        {
+            "command": "check-backend-security",
+            "description": "Verificar seguridad del backend Spring Boot + Camunda",
+            "checklist": [
+                "Camunda admin user configurado (no defaults en produccion)",
+                "CORS configurado solo para localhost:4200 en desarrollo",
+                "CORS restringido a dominio especifico en produccion",
+                "Validacion de inputs en todos los endpoints REST",
+                "Manejo seguro de excepciones (no exponer stacktraces)",
+                "MySQL credenciales no hardcoded (usar application.yml profiles)",
+                "WebSocket origins restringidos",
+                "Variables de proceso validadas antes de set"
+            ]
+        },
+        {
+            "command": "check-frontend-security",
+            "description": "Verificar seguridad del frontend Angular",
+            "checklist": [
+                "Sanitizacion automatica de Angular activa",
+                "Validacion de formularios (ReactiveFormsModule)",
+                "Manejo seguro de errores HTTP (interceptor)",
+                "No exponer informacion sensible en consola",
+                "Proteccion contra XSS via Angular built-in",
+                "WebSocket reconexion con backoff (no flood)"
+            ]
+        },
+        {
+            "command": "check-api-security",
+            "description": "Validar seguridad de endpoints REST",
+            "checklist": [
+                "POST /api/process/start - Validar payload",
+                "GET /api/process/{id} - Validar formato de ID",
+                "POST /api/process/task/{taskId}/complete - Validar taskId existe",
+                "WebSocket /ws - Validar origins",
+                "Manejo de errores 404/500 consistente"
+            ]
+        }
+    ]
+}

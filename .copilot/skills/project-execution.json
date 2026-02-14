@@ -1,0 +1,98 @@
+{
+    "name": "project-execution",
+    "description": "Comandos para ejecutar el Sistema BPMN de Aprobaciones",
+    "version": "1.0.0",
+    "updated": "2026-02-13",
+    "project": "BPMN Approval System",
+    "environments": {
+        "development": {
+            "backend": {
+                "command": "cd BPMN-JVA21-CMNDA && mvn spring-boot:run",
+                "port": 8080,
+                "dependencies": [
+                    "MySQL 8.x (debe estar corriendo en localhost:3306)"
+                ],
+                "urls": {
+                    "api": "http://localhost:8080/api/process",
+                    "camunda": "http://localhost:8080/camunda",
+                    "websocket": "ws://localhost:8080/ws"
+                },
+                "credentials": {
+                    "camunda_admin": {
+                        "user": "admin",
+                        "password": "admin"
+                    },
+                    "mysql": {
+                        "host": "localhost",
+                        "port": 3306,
+                        "user": "root",
+                        "password": "12345678",
+                        "database": "bpmn_approval",
+                        "permissions": "full (CREATE, ALTER, DROP, EXECUTE)"
+                    }
+                }
+            },
+            "frontend": {
+                "command": "cd BPMN-ANG20-CMNDA && ng serve --proxy-config proxy.conf.json",
+                "port": 4200,
+                "url": "http://localhost:4200"
+            }
+        },
+        "production": {
+            "backend": {
+                "build": "cd BPMN-JVA21-CMNDA && mvn clean package -DskipTests",
+                "run": "java -jar BPMN-JVA21-CMNDA/target/BPMN-JVA21-CMNDA-1.0.0.jar",
+                "profile": "prod",
+                "database": "MySQL (mismo que desarrollo)"
+            },
+            "frontend": {
+                "build": "cd BPMN-ANG20-CMNDA && ng build --configuration production",
+                "output": "BPMN-ANG20-CMNDA/dist/"
+            }
+        }
+    },
+    "scripts": {
+        "start-backend": {
+            "description": "Iniciar backend Spring Boot + Camunda",
+            "command": "cd BPMN-JVA21-CMNDA && mvn spring-boot:run"
+        },
+        "start-frontend": {
+            "description": "Iniciar frontend Angular con proxy",
+            "command": "cd BPMN-ANG20-CMNDA && ng serve --proxy-config proxy.conf.json"
+        },
+        "test-backend": {
+            "description": "Ejecutar tests del backend",
+            "command": "cd BPMN-JVA21-CMNDA && mvn test"
+        },
+        "test-frontend": {
+            "description": "Ejecutar tests del frontend",
+            "command": "cd BPMN-ANG20-CMNDA && ng test"
+        },
+        "build-all": {
+            "description": "Compilar backend y frontend",
+            "commands": [
+                "cd BPMN-JVA21-CMNDA && mvn clean package",
+                "cd BPMN-ANG20-CMNDA && ng build --configuration production"
+            ]
+        },
+        "mysql-execute-file": {
+            "description": "Ejecutar un archivo .sql en MySQL desde PowerShell",
+            "command": "cmd /c '\"C:\\Program Files\\MySQL\\MySQL Server 8.0\\bin\\mysql.exe\" -u root -p12345678 --default-character-set=utf8mb4 < \"path\\archivo.sql\"'",
+            "notes": "PowerShell no soporta < para input redirection, por eso se envuelve con cmd /c"
+        },
+        "mysql-query": {
+            "description": "Ejecutar query SQL inline desde PowerShell",
+            "command": "& \"C:\\Program Files\\MySQL\\MySQL Server 8.0\\bin\\mysql.exe\" -u root -p12345678 -e \"USE bpmn_approval; SQL_AQUI;\""
+        },
+        "mysql-verify-schema": {
+            "description": "Verificar tablas y stored procedures existentes",
+            "command": "& \"C:\\Program Files\\MySQL\\MySQL Server 8.0\\bin\\mysql.exe\" -u root -p12345678 -e \"USE bpmn_approval; SHOW TABLES; SELECT ROUTINE_NAME, ROUTINE_TYPE FROM INFORMATION_SCHEMA.ROUTINES WHERE ROUTINE_SCHEMA = 'bpmn_approval';\""
+        }
+    },
+    "api_testing": {
+        "start_process": "curl -X POST http://localhost:8080/api/process/start -H \"Content-Type: application/json\" -d '{\"businessKey\": \"REQ-001\"}'",
+        "get_active": "curl http://localhost:8080/api/process/active",
+        "get_tasks": "curl http://localhost:8080/api/process/tasks",
+        "complete_task": "curl -X POST http://localhost:8080/api/process/task/{taskId}/complete -H \"Content-Type: application/json\" -d '{\"approved\": true, \"comments\": \"Aprobado\"}'"
+    }
+}

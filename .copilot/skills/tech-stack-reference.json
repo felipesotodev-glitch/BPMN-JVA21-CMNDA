@@ -1,0 +1,89 @@
+{
+    "name": "tech-stack-reference",
+    "description": "Stack tecnologico completo del Sistema BPMN de Aprobaciones",
+    "version": "1.0.0",
+    "updated": "2026-02-13",
+    "project": "BPMN Approval System",
+    "stack": {
+        "backend": {
+            "language": "Java 21",
+            "jdk_path": "C:\\Program Files\\Java\\jdk-21",
+            "framework": "Spring Boot 3.2.0",
+            "bpmn_engine": "Camunda 7.20.0",
+            "build_tool": "Maven",
+            "database": {
+                "engine": "MySQL 8.x",
+                "mysql_path": "C:\\Program Files\\MySQL\\MySQL Server 8.0",
+                "access_pattern": "Stored Procedures only (no ORM)",
+                "driver": "mysql-connector-j"
+            },
+            "websocket": "STOMP + SockJS (Spring WebSocket)",
+            "dependencies": [
+                "camunda-bpm-spring-boot-starter-rest",
+                "camunda-bpm-spring-boot-starter-webapp",
+                "spring-boot-starter-web",
+                "spring-boot-starter-websocket",
+                "spring-boot-starter-jdbc",
+                "mysql-connector-j (runtime)",
+                "lombok"
+            ],
+            "testing": {
+                "unit": [
+                    "JUnit 5",
+                    "Mockito"
+                ],
+                "integration": [
+                    "Spring Boot Test",
+                    "Camunda Test"
+                ]
+            }
+        },
+        "frontend": {
+            "framework": "Angular 20.x",
+            "style": "SCSS",
+            "components": "Standalone Components",
+            "charts": "Chart.js 4.4.x + ng2-charts 5.x",
+            "websocket_client": "@stomp/ng2-stompjs 8.x + sockjs-client 1.6.x",
+            "forms": "ReactiveFormsModule",
+            "http": "HttpClient (built-in)",
+            "rxjs": "7.8.x",
+            "dependencies": [
+                "@angular/core 20.x",
+                "@angular/router 20.x",
+                "@angular/forms 20.x",
+                "@stomp/ng2-stompjs 8.x",
+                "sockjs-client 1.6.x",
+                "chart.js 4.4.x",
+                "ng2-charts 5.x",
+                "rxjs 7.8.x"
+            ],
+            "testing": {
+                "unit": [
+                    "Jasmine",
+                    "Karma"
+                ],
+                "e2e": [
+                    "Playwright"
+                ]
+            }
+        },
+        "communication": {
+            "rest_api": "Spring MVC REST",
+            "realtime": "WebSocket (STOMP over SockJS)",
+            "ws_endpoint": "/ws",
+            "ws_topic": "/topic/process-updates"
+        }
+    },
+    "ports": {
+        "backend": 8080,
+        "frontend": 4200,
+        "camunda_webapp": 8080,
+        "mysql": 3306
+    },
+    "urls": {
+        "api_base": "http://localhost:8080/api",
+        "ws_endpoint": "http://localhost:8080/ws",
+        "camunda_admin": "http://localhost:8080/camunda",
+        "frontend": "http://localhost:4200"
+    }
+}

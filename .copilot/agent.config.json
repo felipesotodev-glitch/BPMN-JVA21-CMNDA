@@ -1,0 +1,47 @@
+{
+  "agent": {
+    "name": "BPMN Approval System Agent",
+    "version": "1.0.0",
+    "description": "Agente para desarrollo del Sistema BPMN de Aprobaciones con Camunda, Spring Boot y Angular",
+    "project": {
+      "name": "BPMN Approval System",
+      "type": "Full-Stack (Backend + Frontend)",
+      "status": "En desarrollo"
+    },
+    "capabilities": {
+      "backend_java": true,
+      "frontend_angular": true,
+      "bpmn_camunda": true,
+      "websocket_realtime": true,
+      "auto_reporting": true
+    },
+    "execution_modes": {
+      "code_generation": {
+        "enabled": true,
+        "interval": "on_demand",
+        "priority": "high"
+      },
+      "process_validation": {
+        "enabled": true,
+        "interval": "on_change",
+        "priority": "high"
+      },
+      "testing": {
+        "enabled": true,
+        "interval": "on_build",
+        "priority": "medium"
+      }
+    },
+    "notification_settings": {
+      "build_alerts": true,
+      "test_reports": true,
+      "process_warnings": true
+    },
+    "integration": {
+      "vscode_workspace": true,
+      "github_copilot": true,
+      "camunda_engine": true,
+      "spring_boot": true
+    }
+  }
+}

@@ -1,0 +1,70 @@
+{
+    "name": "framework-detection",
+    "description": "Deteccion de framework para el proyecto BPMN - Spring Boot + Camunda",
+    "version": "1.0.0",
+    "updated": "2026-02-13",
+    "project": "BPMN Approval System",
+    "detected_frameworks": {
+        "backend": {
+            "framework": "Spring Boot 3.2.0",
+            "bpmn_engine": "Camunda 7.20.0",
+            "build_tool": "Maven",
+            "java_version": 21,
+            "build_file": "pom.xml",
+            "config_file": "application.yml",
+            "annotations": {
+                "rest": [
+                    "@RestController",
+                    "@RequestMapping",
+                    "@GetMapping",
+                    "@PostMapping",
+                    "@CrossOrigin"
+                ],
+                "di": [
+                    "@Autowired",
+                    "@Service",
+                    "@Component",
+                    "@Configuration"
+                ],
+                "config": [
+                    "@Value",
+                    "@ConfigurationProperties"
+                ],
+                "data": [
+                    "JdbcTemplate",
+                    "SimpleJdbcCall",
+                    "@Repository"
+                ],
+                "websocket": [
+                    "@EnableWebSocketMessageBroker",
+                    "@MessageMapping"
+                ]
+            }
+        },
+        "frontend": {
+            "framework": "Angular 20",
+            "style": "SCSS",
+            "components": "Standalone",
+            "build_file": "angular.json",
+            "config_file": "tsconfig.json"
+        }
+    },
+    "validation_rules": {
+        "before_generating_code": [
+            "Verificar que se use Spring Boot (NO Quarkus)",
+            "Usar @RestController, no @Path",
+            "Usar @Autowired/@Service, no @Inject/@ApplicationScoped",
+            "Usar ResponseEntity<T>, no Response",
+            "Usar JdbcTemplate + SimpleJdbcCall para Stored Procedures, NO JPA/Hibernate",
+            "Usar application.yml, no application.properties con MicroProfile",
+            "Camunda delega con @Component + JavaDelegate interface"
+        ],
+        "before_generating_frontend": [
+            "Verificar Angular 20 standalone components",
+            "Usar @Component con standalone: true",
+            "Usar inject() o constructor DI",
+            "Usar HttpClient de @angular/common/http",
+            "STOMP via @stomp/ng2-stompjs"
+        ]
+    }
+}

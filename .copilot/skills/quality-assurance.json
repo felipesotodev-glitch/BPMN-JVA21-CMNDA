@@ -1,0 +1,77 @@
+{
+    "name": "quality-assurance",
+    "description": "Estrategias de QA para el Sistema BPMN de Aprobaciones",
+    "version": "1.0.0",
+    "updated": "2026-02-13",
+    "project": "BPMN Approval System",
+    "testing_pyramid": {
+        "philosophy": "70% Unit, 20% Integration, 10% E2E",
+        "unit_tests": {
+            "backend": {
+                "framework": "JUnit 5 + Mockito",
+                "coverage_minimum": 80,
+                "targets": [
+                    "ProcessStateService",
+                    "ValidationDelegate",
+                    "TechnicalValidationDelegate",
+                    "FinalRegistryDelegate",
+                    "ProcessController"
+                ]
+            },
+            "frontend": {
+                "framework": "Jasmine + Karma",
+                "coverage_minimum": 80,
+                "targets": [
+                    "ProcessService",
+                    "WebSocketService",
+                    "DashboardService",
+                    "DashboardComponent",
+                    "ProcessDetailComponent",
+                    "TaskCompleteComponent"
+                ]
+            }
+        },
+        "integration_tests": {
+            "framework": "Spring Boot Test + Camunda Test",
+            "targets": [
+                "Flujo completo del proceso BPMN (6 etapas)",
+                "REST API endpoints con MockMvc",
+                "WebSocket messaging"
+            ]
+        },
+        "e2e_tests": {
+            "framework": "Playwright",
+            "targets": [
+                "Iniciar proceso -> completar todas las etapas",
+                "Dashboard muestra datos correctos",
+                "Linea de tiempo se actualiza en tiempo real"
+            ]
+        }
+    },
+    "code_quality": {
+        "static_analysis": {
+            "backend": [
+                "Checkstyle",
+                "PMD",
+                "SpotBugs"
+            ],
+            "frontend": [
+                "ESLint",
+                "Angular lint"
+            ]
+        },
+        "sonar_quality_gate": {
+            "coverage": ">= 80%",
+            "duplicated_lines": "< 3%",
+            "code_smells": "A rating",
+            "bugs": "0 blockers"
+        }
+    },
+    "non_functional_requirements": {
+        "performance": "Dashboard updates < 1 second via WebSocket",
+        "concurrency": "Multiple processes running simultaneously",
+        "consistency": "JSON standard consistent across all 6 stages",
+        "persistence": "Process state persisted in database",
+        "cors": "Frontend (4200) <-> Backend (8080)"
+    }
+}

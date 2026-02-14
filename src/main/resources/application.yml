@@ -1,0 +1,63 @@
+# ============================================================================
+# BPMN-JVA21-CMNDA - Application Configuration
+# Spring Boot 3.2.0 + Camunda 7.20.0
+# ============================================================================
+
+server:
+  port: 8080
+
+spring:
+  application:
+    name: BPMN-JVA21-CMNDA
+
+  # MySQL DataSource (NO JPA - solo JdbcTemplate + Stored Procedures)
+  datasource:
+    url: jdbc:mysql://localhost:3306/bpmn_approval?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8
+    username: root
+    password: 12345678
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 5
+      connection-timeout: 30000
+
+  # Jackson JSON configuration
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    date-format: yyyy-MM-dd'T'HH:mm:ss
+    time-zone: UTC
+
+# Camunda BPM Configuration
+camunda:
+  bpm:
+    admin-user:
+      id: admin
+      password: admin
+      firstName: Admin
+      lastName: System
+    database:
+      schema-update: true
+    filter:
+      create: All tasks
+    authorization:
+      enabled: false
+    history-level: full
+    default-serialization-format: application/json
+
+# SpringDoc OpenAPI / Swagger
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+
+# Logging
+logging:
+  level:
+    root: INFO
+    com.bpmn: DEBUG
+    org.camunda: INFO
+    org.springframework.web.socket: DEBUG

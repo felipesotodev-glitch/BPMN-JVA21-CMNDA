@@ -1,0 +1,128 @@
+{
+    "name": "development-patterns",
+    "description": "Patrones de desarrollo para el Sistema BPMN de Aprobaciones",
+    "version": "1.0.0",
+    "updated": "2026-02-13",
+    "project": "BPMN Approval System",
+    "critical_rules": {
+        "framework_validation": {
+            "rule": "Este proyecto usa Spring Boot 3.2.0 + Camunda 7.20.0",
+            "build_tool": "Maven (pom.xml)",
+            "annotations": [
+                "@RestController",
+                "@Autowired",
+                "@Service",
+                "@Component"
+            ],
+            "NOT_used": [
+                "Quarkus",
+                "@Path",
+                "@Inject",
+                "PanacheRepository"
+            ]
+        }
+    },
+    "backend_patterns": {
+        "framework": "Spring Boot 3.2.0",
+        "bpmn_engine": "Camunda 7.20.0",
+        "patterns": [
+            {
+                "name": "REST Controller Pattern",
+                "description": "Controladores REST con Spring MVC",
+                "location": "BPMN-JVA21-CMNDA/src/main/java/com/bpmn/controller/",
+                "example": "@RestController\n@RequestMapping(\"/api/process\")\npublic class ProcessController",
+                "annotations": [
+                    "@RestController",
+                    "@RequestMapping",
+                    "@GetMapping",
+                    "@PostMapping",
+                    "@CrossOrigin"
+                ]
+            },
+            {
+                "name": "Service Layer Pattern",
+                "description": "Servicios con inyeccion Spring",
+                "location": "BPMN-JVA21-CMNDA/src/main/java/com/bpmn/service/",
+                "example": "@Service\npublic class ProcessStateService",
+                "annotations": [
+                    "@Service",
+                    "@Autowired"
+                ]
+            },
+            {
+                "name": "Camunda JavaDelegate Pattern",
+                "description": "Delegados para tareas automaticas de Camunda",
+                "location": "BPMN-JVA21-CMNDA/src/main/java/com/bpmn/delegate/",
+                "example": "@Component(\"validationDelegate\")\npublic class ValidationDelegate implements JavaDelegate",
+                "interface": "org.camunda.bpm.engine.delegate.JavaDelegate",
+                "method": "public void execute(DelegateExecution execution)",
+                "annotations": [
+                    "@Component"
+                ]
+            },
+            {
+                "name": "WebSocket Messaging Pattern",
+                "description": "Envio de mensajes en tiempo real via STOMP",
+                "example": "messagingTemplate.convertAndSend(\"/topic/process-updates\", processState)",
+                "class": "SimpMessagingTemplate"
+            },
+            {
+                "name": "Repository + Stored Procedures Pattern",
+                "description": "Acceso a datos SOLO via Stored Procedures de MySQL usando JdbcTemplate",
+                "location": "BPMN-JVA21-CMNDA/src/main/java/com/bpmn/repository/",
+                "example": "@Repository\npublic class ProcessRepository {\n    private final JdbcTemplate jdbcTemplate;\n    \n    public ProcessStateDTO getProcessState(String processInstanceId) {\n        SimpleJdbcCall call = new SimpleJdbcCall(jdbcTemplate)\n            .withProcedureName(\"sp_process_get_state\");\n        Map<String, Object> result = call.execute(\n            new MapSqlParameterSource(\"p_process_instance_id\", processInstanceId));\n        return mapToDTO(result);\n    }\n}",
+                "annotations": [
+                    "@Repository"
+                ],
+                "NOT_used": [
+                    "JPA",
+                    "Hibernate",
+                    "@Entity",
+                    "JpaRepository",
+                    "CrudRepository"
+                ]
+            },
+            {
+                "name": "DTO Builder Pattern",
+                "description": "DTOs con Lombok Builder",
+                "example": "ProcessStateDTO.builder()\n  .processInstanceId(id)\n  .status(status)\n  .build()",
+                "annotations": [
+                    "@Data",
+                    "@Builder",
+                    "@NoArgsConstructor",
+                    "@AllArgsConstructor"
+                ]
+            }
+        ]
+    },
+    "frontend_patterns": {
+        "framework": "Angular 20",
+        "patterns": [
+            {
+                "name": "Standalone Components",
+                "description": "Componentes sin NgModules",
+                "example": "@Component({\n  standalone: true,\n  imports: [...],\n  selector: 'app-dashboard'\n})"
+            },
+            {
+                "name": "Service with HttpClient",
+                "description": "Servicios HTTP tipados con Observables",
+                "example": "@Injectable({ providedIn: 'root' })\nexport class ProcessService {\n  constructor(private http: HttpClient) {}\n  getActiveProcesses(): Observable<ProcessState[]>\n}"
+            },
+            {
+                "name": "WebSocket Service Pattern",
+                "description": "Servicio de conexion STOMP con reconexion automatica",
+                "example": "WebSocketService expone Observable<ProcessState> via STOMP + SockJS"
+            },
+            {
+                "name": "Reactive Forms Pattern",
+                "description": "Formularios reactivos con validacion",
+                "example": "FormGroup con FormControl y Validators para TaskComplete y NewProcess"
+            },
+            {
+                "name": "Chart.js Integration",
+                "description": "Graficos con ng2-charts para el dashboard",
+                "example": "BaseChartDirective con ChartData y ChartOptions"
+            }
+        ]
+    }
+}

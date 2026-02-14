@@ -1,0 +1,185 @@
+{
+    "name": "bpmn-process-model",
+    "description": "Modelo del proceso BPMN de aprobaciones con 6 etapas",
+    "version": "1.0.0",
+    "updated": "2026-02-13",
+    "project": "BPMN Approval System",
+    "process": {
+        "id": "approval-process",
+        "name": "Proceso de Aprobacion",
+        "engine": "Camunda 7.20.0",
+        "total_stages": 6,
+        "task_types": {
+            "ServiceTask": [
+                1,
+                4,
+                6
+            ],
+            "UserTask": [
+                2,
+                3,
+                5
+            ]
+        }
+    },
+    "stages": [
+        {
+            "number": 1,
+            "name": "Validacion Automatica",
+            "bpmn_id": "Stage1_AutoValidation",
+            "type": "ServiceTask",
+            "delegate": "validationDelegate",
+            "automatic": true,
+            "description": "Validacion inicial de datos del formulario",
+            "inputs": [
+                "Datos del formulario enviados al iniciar proceso"
+            ],
+            "outputs": [
+                "validationResult (boolean)",
+                "validationTimestamp"
+            ],
+            "business_rules": [
+                "Verificar campos obligatorios",
+                "Validar formato de datos",
+                "Resultado: aprobado o rechazado"
+            ]
+        },
+        {
+            "number": 2,
+            "name": "Revision Inicial",
+            "bpmn_id": "Stage2_InitialReview",
+            "type": "UserTask",
+            "assignee": "${initiator}",
+            "automatic": false,
+            "description": "Tarea manual asignada al usuario iniciador",
+            "actions": [
+                "Aprobar",
+                "Devolver con observaciones"
+            ],
+            "business_rules": [
+                "El revisor verifica informacion y adjuntos",
+                "Puede aprobar o devolver con observaciones"
+            ]
+        },
+        {
+            "number": 3,
+            "name": "Aprobacion de Supervisor",
+            "bpmn_id": "Stage3_SupervisorApproval",
+            "type": "UserTask",
+            "candidateGroups": "supervisors",
+            "automatic": false,
+            "description": "Tarea manual asignada al grupo supervisors",
+            "actions": [
+                "Aprobar",
+                "Rechazar"
+            ],
+            "business_rules": [
+                "El supervisor evalua y aprueba o rechaza"
+            ]
+        },
+        {
+            "number": 4,
+            "name": "Validacion Tecnica",
+            "bpmn_id": "Stage4_TechnicalValidation",
+            "type": "ServiceTask",
+            "delegate": "technicalValidationDelegate",
+            "automatic": true,
+            "description": "Validacion automatica de criterios tecnicos",
+            "inputs": [
+                "Datos del proceso + resultado de etapas anteriores"
+            ],
+            "outputs": [
+                "technicalValidationResult (boolean)",
+                "technicalValidationTimestamp"
+            ],
+            "business_rules": [
+                "Verificar cumplimiento de reglas de negocio",
+                "Validacion de criterios tecnicos"
+            ]
+        },
+        {
+            "number": 5,
+            "name": "Aprobacion de Gerencia",
+            "bpmn_id": "Stage5_ManagerApproval",
+            "type": "UserTask",
+            "candidateGroups": "managers",
+            "automatic": false,
+            "description": "Aprobacion final de nivel gerencial",
+            "actions": [
+                "Aprobar",
+                "Rechazar"
+            ],
+            "business_rules": [
+                "Aprobacion final obligatoria"
+            ]
+        },
+        {
+            "number": 6,
+            "name": "Registro Final",
+            "bpmn_id": "Stage6_FinalRegistry",
+            "type": "ServiceTask",
+            "delegate": "finalRegistryDelegate",
+            "automatic": true,
+            "description": "Registro automatico en el sistema",
+            "inputs": [
+                "Estado completo del proceso"
+            ],
+            "outputs": [
+                "registryComplete (boolean)",
+                "completionTimestamp"
+            ],
+            "business_rules": [
+                "Genera confirmacion de registro",
+                "Cierra el proceso como COMPLETED"
+            ]
+        }
+    ],
+    "statuses": {
+        "process": [
+            "INITIATED",
+            "IN_PROGRESS",
+            "COMPLETED",
+            "REJECTED",
+            "CANCELLED"
+        ],
+        "stage": [
+            "PENDING",
+            "IN_PROGRESS",
+            "COMPLETED",
+            "REJECTED",
+            "SKIPPED"
+        ]
+    },
+    "json_standard": {
+        "description": "Cada etapa produce y consume este JSON estandar",
+        "top_level_fields": [
+            "processInstanceId",
+            "processDefinitionKey",
+            "businessKey",
+            "status",
+            "currentStage",
+            "startTime",
+            "endTime",
+            "stages",
+            "metrics"
+        ],
+        "stage_fields": [
+            "stageNumber",
+            "stageName",
+            "status",
+            "assignee",
+            "startTime",
+            "completionTime",
+            "durationInMillis",
+            "taskId",
+            "comments"
+        ],
+        "metrics_fields": [
+            "totalDurationInMillis",
+            "completedStages",
+            "pendingStages",
+            "completionPercentage",
+            "bottleneckStage"
+        ]
+    }
+}

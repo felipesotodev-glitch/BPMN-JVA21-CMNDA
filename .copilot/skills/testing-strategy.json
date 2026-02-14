@@ -1,0 +1,88 @@
+{
+    "name": "testing-strategy",
+    "description": "Estrategia de testing para el Sistema BPMN de Aprobaciones",
+    "version": "1.0.0",
+    "updated": "2026-02-13",
+    "project": "BPMN Approval System",
+    "testing_types": [
+        {
+            "type": "Backend Unit Testing",
+            "description": "Testing de servicios y delegates con JUnit 5",
+            "technologies": [
+                "JUnit 5",
+                "Mockito",
+                "Spring Boot Test"
+            ],
+            "targets": [
+                "ProcessStateService - logica de estado y metricas",
+                "ValidationDelegate - validacion automatica",
+                "TechnicalValidationDelegate - validacion tecnica",
+                "FinalRegistryDelegate - registro final",
+                "ProcessController - endpoints REST"
+            ],
+            "commands": {
+                "run": "mvn test",
+                "coverage": "mvn test jacoco:report"
+            },
+            "coverage_minimum": 80,
+            "best_practices": [
+                "Mock Camunda RuntimeService, TaskService, HistoryService",
+                "Mock SimpMessagingTemplate para verificar mensajes WebSocket",
+                "Verificar estados de proceso correctos",
+                "Test de cada delegate individualmente",
+                "Test de flujo completo con Camunda Test"
+            ]
+        },
+        {
+            "type": "Camunda Process Testing",
+            "description": "Testing del proceso BPMN completo",
+            "technologies": [
+                "camunda-bpm-assert",
+                "camunda-bpm-spring-boot-starter-test"
+            ],
+            "targets": [
+                "Flujo completo de aprobacion (6 etapas)",
+                "Flujo con rechazo en etapa 3",
+                "Flujo con rechazo en etapa 5",
+                "Variables de proceso correctas en cada etapa"
+            ]
+        },
+        {
+            "type": "Frontend Unit Testing",
+            "description": "Testing de componentes y servicios Angular",
+            "technologies": [
+                "Jasmine",
+                "Karma"
+            ],
+            "targets": [
+                "ProcessService - llamadas HTTP",
+                "WebSocketService - conexion STOMP",
+                "DashboardService - calculo de metricas",
+                "DashboardComponent - renderizado de graficos",
+                "ProcessDetailComponent - linea de tiempo",
+                "TaskCompleteComponent - formulario reactivo"
+            ],
+            "commands": {
+                "run": "ng test",
+                "coverage": "ng test --code-coverage"
+            }
+        },
+        {
+            "type": "E2E Testing",
+            "description": "Testing end-to-end con Playwright",
+            "technologies": [
+                "Playwright"
+            ],
+            "targets": [
+                "Iniciar nuevo proceso desde formulario",
+                "Ver dashboard con graficos actualizados",
+                "Navegar a detalle de proceso",
+                "Completar tarea manual",
+                "Verificar actualizacion en tiempo real"
+            ],
+            "commands": {
+                "run": "npx playwright test"
+            }
+        }
+    ]
+}

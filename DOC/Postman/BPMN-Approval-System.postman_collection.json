@@ -1,0 +1,691 @@
+{
+  "info": {
+    "name": "BPMN Approval System",
+    "description": "API REST para el sistema BPMN de aprobaciones con 6 etapas.\n\nBackend: Spring Boot 3.2.0 + Camunda 7.20.0\nPuerto: 8080",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "processInstanceId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "taskId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Proceso",
+      "item": [
+        {
+          "name": "1.1 Iniciar Proceso",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "    var json = pm.response.json();",
+                  "    pm.collectionVariables.set('processInstanceId', json.processInstanceId);",
+                  "    if (json.stages && json.stages.length > 1 && json.stages[1].taskId) {",
+                  "        pm.collectionVariables.set('taskId', json.stages[1].taskId);",
+                  "        console.log('taskId E2 guardado: ' + json.stages[1].taskId);",
+                  "    }",
+                  "    pm.test('Proceso iniciado', function () {",
+                  "        pm.expect(json.processInstanceId).to.not.be.empty;",
+                  "        pm.expect(json.status).to.be.oneOf(['INITIATED', 'IN_PROGRESS']);",
+                  "        pm.expect(json.currentStage).to.be.a('number');",
+                  "        pm.expect(json.stages).to.be.an('array').with.lengthOf(6);",
+                  "    });",
+                  "    console.log('processInstanceId guardado: ' + json.processInstanceId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"businessKey\": \"SOL-2026-001\",\n    \"description\": \"Solicitud de prueba desde Postman\",\n    \"additionalData\": \"departamento=TI, prioridad=alta\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/process/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "process",
+                "start"
+              ]
+            },
+            "description": "Inicia un nuevo proceso BPMN de 6 etapas.\nGuarda automaticamente el processInstanceId en variables de coleccion."
+          }
+        },
+        {
+          "name": "1.2 Obtener Estado del Proceso",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    var json = pm.response.json();",
+                  "    pm.test('Estado obtenido', function () {",
+                  "        pm.expect(json.processInstanceId).to.equal(pm.collectionVariables.get('processInstanceId'));",
+                  "        pm.expect(json.stages).to.be.an('array');",
+                  "        pm.expect(json.metrics).to.be.an('object');",
+                  "    });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/process/{{processInstanceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "process",
+                "{{processInstanceId}}"
+              ]
+            },
+            "description": "Obtiene el estado completo del proceso incluyendo las 6 etapas y metricas."
+          }
+        },
+        {
+          "name": "1.3 Listar Procesos Activos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    var json = pm.response.json();",
+                  "    pm.test('Lista obtenida', function () {",
+                  "        pm.expect(json).to.be.an('array');",
+                  "    });",
+                  "    console.log('Procesos activos: ' + json.length);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/process/active",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "process",
+                "active"
+              ]
+            },
+            "description": "Lista todos los procesos activos (INITIATED o IN_PROGRESS)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Tareas",
+      "item": [
+        {
+          "name": "2.1 Listar Tareas Pendientes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    var json = pm.response.json();",
+                  "    pm.test('Tareas obtenidas', function () {",
+                  "        pm.expect(json).to.be.an('array');",
+                  "    });",
+                  "    if (json.length > 0) {",
+                  "        pm.collectionVariables.set('taskId', json[0].taskId);",
+                  "        console.log('taskId guardado: ' + json[0].taskId);",
+                  "        console.log('Tarea: ' + json[0].taskName + ' (Etapa ' + json[0].stageNumber + ')');",
+                  "    } else {",
+                  "        console.log('No hay tareas pendientes');",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/process/tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "process",
+                "tasks"
+              ]
+            },
+            "description": "Lista todas las tareas pendientes (UserTasks).\nGuarda automaticamente el primer taskId en variables de coleccion."
+          }
+        },
+        {
+          "name": "2.2 Completar Tarea - APROBAR",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    var json = pm.response.json();",
+                  "    pm.test('Tarea completada (aprobada)', function () {",
+                  "        pm.expect(json.processInstanceId).to.not.be.empty;",
+                  "    });",
+                  "    console.log('Proceso avanzado a etapa: ' + json.currentStage);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"decision\": \"approved\",\n    \"comments\": \"Aprobado desde Postman\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/process/task/{{taskId}}/complete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "process",
+                "task",
+                "{{taskId}}",
+                "complete"
+              ]
+            },
+            "description": "Completa la tarea con decision APROBAR.\nUsa el taskId guardado de 'Listar Tareas Pendientes'."
+          }
+        },
+        {
+          "name": "2.3 Completar Tarea - RECHAZAR",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    var json = pm.response.json();",
+                  "    pm.test('Tarea completada (rechazada)', function () {",
+                  "        pm.expect(json.processInstanceId).to.not.be.empty;",
+                  "    });",
+                  "    console.log('Proceso estado: ' + json.status);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"decision\": \"rejected\",\n    \"comments\": \"Rechazado desde Postman - documentacion incompleta\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/process/task/{{taskId}}/complete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "process",
+                "task",
+                "{{taskId}}",
+                "complete"
+              ]
+            },
+            "description": "Completa la tarea con decision RECHAZAR.\nUsa el taskId guardado de 'Listar Tareas Pendientes'."
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Dashboard",
+      "item": [
+        {
+          "name": "3.1 Obtener Resumen Dashboard",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    var json = pm.response.json();",
+                  "    pm.test('Dashboard obtenido', function () {",
+                  "        pm.expect(json).to.have.property('activeProcesses');",
+                  "        pm.expect(json).to.have.property('completedProcesses');",
+                  "        pm.expect(json).to.have.property('rejectedProcesses');",
+                  "        pm.expect(json).to.have.property('pendingTasks');",
+                  "    });",
+                  "    console.log('Activos: ' + json.activeProcesses + ', Completados: ' + json.completedProcesses + ', Rechazados: ' + json.rejectedProcesses);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/process/dashboard",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "process",
+                "dashboard"
+              ]
+            },
+            "description": "Obtiene el resumen del dashboard con KPIs, distribucion por etapa y procesos recientes."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Flujo Completo (Ejecutar en orden)",
+      "item": [
+        {
+          "name": "4.1 Iniciar Proceso",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "    var json = pm.response.json();",
+                  "    pm.collectionVariables.set('processInstanceId', json.processInstanceId);",
+                  "    if (json.stages && json.stages.length > 1 && json.stages[1].taskId) {",
+                  "        pm.collectionVariables.set('taskId', json.stages[1].taskId);",
+                  "        console.log('taskId E2 guardado: ' + json.stages[1].taskId);",
+                  "    }",
+                  "    console.log('Proceso iniciado: ' + json.processInstanceId);",
+                  "    console.log('Etapa actual: ' + json.currentStage + ' - Estado: ' + json.status);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"businessKey\": \"FLUJO-2026-001\",\n    \"description\": \"Prueba flujo completo\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/process/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "process",
+                "start"
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.2 Ver Estado (post E1 auto)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/process/{{processInstanceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "process",
+                "{{processInstanceId}}"
+              ]
+            },
+            "description": "Etapa 1 (Validacion Automatica) ya se ejecuto. Deberia estar en Etapa 2."
+          }
+        },
+        {
+          "name": "4.3 Listar Tareas (E2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    var json = pm.response.json();",
+                  "    if (json.length > 0) {",
+                  "        pm.collectionVariables.set('taskId', json[0].taskId);",
+                  "        console.log('E2 taskId: ' + json[0].taskId);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/process/tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "process",
+                "tasks"
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.4 Aprobar E2 (Revision Inicial)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    console.log('E2 aprobada. Etapa actual: ' + pm.response.json().currentStage);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"decision\": \"approved\",\n    \"comments\": \"Revision inicial OK\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/process/task/{{taskId}}/complete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "process",
+                "task",
+                "{{taskId}}",
+                "complete"
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.5 Listar Tareas (E3)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    var json = pm.response.json();",
+                  "    if (json.length > 0) {",
+                  "        pm.collectionVariables.set('taskId', json[0].taskId);",
+                  "        console.log('E3 taskId: ' + json[0].taskId);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/process/tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "process",
+                "tasks"
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.6 Aprobar E3 (Supervisor)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    console.log('E3 aprobada. Etapa actual: ' + pm.response.json().currentStage);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"decision\": \"approved\",\n    \"comments\": \"Supervisor aprueba\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/process/task/{{taskId}}/complete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "process",
+                "task",
+                "{{taskId}}",
+                "complete"
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.7 Ver Estado (post E4 auto)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/process/{{processInstanceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "process",
+                "{{processInstanceId}}"
+              ]
+            },
+            "description": "Etapa 4 (Validacion Tecnica) ya se ejecuto automaticamente. Deberia estar en Etapa 5."
+          }
+        },
+        {
+          "name": "4.8 Listar Tareas (E5)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    var json = pm.response.json();",
+                  "    if (json.length > 0) {",
+                  "        pm.collectionVariables.set('taskId', json[0].taskId);",
+                  "        console.log('E5 taskId: ' + json[0].taskId);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/process/tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "process",
+                "tasks"
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.9 Aprobar E5 (Gerencia)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    console.log('E5 aprobada. Estado: ' + pm.response.json().status);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"decision\": \"approved\",\n    \"comments\": \"Gerencia aprueba\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/process/task/{{taskId}}/complete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "process",
+                "task",
+                "{{taskId}}",
+                "complete"
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.10 Ver Estado Final (COMPLETED)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    var json = pm.response.json();",
+                  "    pm.test('Proceso completado', function () {",
+                  "        pm.expect(json.status).to.equal('COMPLETED');",
+                  "        pm.expect(json.metrics.completionPercentage).to.equal(100);",
+                  "    });",
+                  "    console.log('Proceso COMPLETADO. Etapas completadas: ' + json.metrics.completedStages);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/process/{{processInstanceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "process",
+                "{{processInstanceId}}"
+              ]
+            },
+            "description": "Etapa 6 (Registro Final) se ejecuto automaticamente. Proceso deberia estar COMPLETED."
+          }
+        }
+      ],
+      "description": "Ejecutar requests 4.1 a 4.10 EN ORDEN para simular un flujo completo de aprobacion:\n\nE1 (auto) -> E2 (aprobar) -> E3 (aprobar) -> E4 (auto) -> E5 (aprobar) -> E6 (auto) -> COMPLETED"
+    }
+  ]
+}
