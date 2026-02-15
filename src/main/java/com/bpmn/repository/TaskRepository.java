@@ -25,6 +25,7 @@ public class TaskRepository {
      */
     public List<TaskInfoDTO> listPendingTasks() {
         SimpleJdbcCall call = new SimpleJdbcCall(jdbcTemplate)
+                .withCatalogName("bpmn_approval")
                 .withProcedureName("sp_task_list_pending")
                 .returningResultSet("tasks", (rs, rowNum) -> {
                     TaskInfoDTO dto = new TaskInfoDTO();
