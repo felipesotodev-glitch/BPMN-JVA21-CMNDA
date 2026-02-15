@@ -22,6 +22,7 @@ public class StageRepository {
     public void updateStage(String processInstanceId, int stageNumber, String stageName,
             String status, String assignee, String taskId, String comments) {
         SimpleJdbcCall call = new SimpleJdbcCall(jdbcTemplate)
+                .withCatalogName("bpmn_approval")
                 .withProcedureName("sp_stage_update");
 
         call.execute(new MapSqlParameterSource()

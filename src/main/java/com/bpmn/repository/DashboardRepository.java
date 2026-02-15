@@ -30,6 +30,7 @@ public class DashboardRepository {
      */
     public DashboardSummaryDTO getDashboardSummary() {
         SimpleJdbcCall call = new SimpleJdbcCall(jdbcTemplate)
+                .withCatalogName("bpmn_approval")
                 .withProcedureName("sp_dashboard_summary")
                 .returningResultSet("kpis", (rs, rowNum) -> {
                     Map<String, Object> kpi = new HashMap<>();

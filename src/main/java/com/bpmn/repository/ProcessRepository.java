@@ -32,6 +32,7 @@ public class ProcessRepository {
      */
     public ProcessStateDTO getProcessState(String processInstanceId) {
         SimpleJdbcCall call = new SimpleJdbcCall(jdbcTemplate)
+                .withCatalogName("bpmn_approval")
                 .withProcedureName("sp_process_get_state")
                 .returningResultSet("process", (rs, rowNum) -> mapProcess(rs))
                 .returningResultSet("stages", (rs, rowNum) -> mapStage(rs));
@@ -59,6 +60,7 @@ public class ProcessRepository {
      */
     public List<ProcessStateDTO> listActiveProcesses() {
         SimpleJdbcCall call = new SimpleJdbcCall(jdbcTemplate)
+                .withCatalogName("bpmn_approval")
                 .withProcedureName("sp_process_list_active")
                 .returningResultSet("processes", (rs, rowNum) -> {
                     ProcessStateDTO dto = mapProcess(rs);
@@ -84,6 +86,7 @@ public class ProcessRepository {
      */
     public void saveProcessState(ProcessStateDTO state) {
         SimpleJdbcCall call = new SimpleJdbcCall(jdbcTemplate)
+                .withCatalogName("bpmn_approval")
                 .withProcedureName("sp_process_save_state");
 
         call.execute(new MapSqlParameterSource()
