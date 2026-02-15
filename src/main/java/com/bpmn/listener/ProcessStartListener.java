@@ -42,11 +42,15 @@ public class ProcessStartListener implements ExecutionListener {
 
         log.info("Proceso iniciado - processInstanceId: {}, businessKey: {}", processInstanceId, businessKey);
 
+        // Obtener additionalData de las variables del proceso
+        String additionalData = (String) execution.getVariable("additionalData");
+
         // Guardar estado inicial del proceso
         ProcessStateDTO processState = new ProcessStateDTO();
         processState.setProcessInstanceId(processInstanceId);
         processState.setProcessDefinitionKey(processDefinitionKey);
         processState.setBusinessKey(businessKey != null ? businessKey : "N/A");
+        processState.setAdditionalData(additionalData);
         processState.setStatus(ProcessStatus.INITIATED);
         processState.setCurrentStage(1);
         processState.setStartTime(LocalDateTime.now());

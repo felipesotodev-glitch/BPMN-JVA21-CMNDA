@@ -1,6 +1,11 @@
 package com.bpmn.model;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 public class StartProcessRequestDTO {
+
+    private static final ObjectMapper objectMapper = new ObjectMapper();
 
     private String businessKey;
     private String description;
@@ -36,7 +41,8 @@ public class StartProcessRequestDTO {
     }
 
     /**
-     * Retorna additionalData como String.
+     * Retorna additionalData como String JSON.
+     * Si ya es String, lo retorna tal cual.
      * Si es un objeto, lo serializa a JSON string.
      */
     public String getAdditionalDataAsString() {
@@ -47,8 +53,8 @@ public class StartProcessRequestDTO {
             return (String) additionalData;
         }
         try {
-            return new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(additionalData);
-        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            return objectMapper.writeValueAsString(additionalData);
+        } catch (JsonProcessingException e) {
             return additionalData.toString();
         }
     }

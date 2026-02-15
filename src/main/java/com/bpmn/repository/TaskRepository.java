@@ -31,6 +31,7 @@ public class TaskRepository {
                     dto.setTaskId(rs.getString("task_id"));
                     dto.setProcessInstanceId(rs.getString("process_instance_id"));
                     dto.setBusinessKey(rs.getString("business_key"));
+                    dto.setAdditionalData(rs.getString("additional_data"));
                     dto.setStageNumber(rs.getInt("stage_number"));
                     dto.setStageName(rs.getString("stage_name"));
                     dto.setAssignee(rs.getString("assignee"));

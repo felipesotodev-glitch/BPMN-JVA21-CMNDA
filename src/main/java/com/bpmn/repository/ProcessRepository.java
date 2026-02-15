@@ -90,6 +90,7 @@ public class ProcessRepository {
                 .addValue("p_process_instance_id", state.getProcessInstanceId())
                 .addValue("p_process_definition_key", state.getProcessDefinitionKey())
                 .addValue("p_business_key", state.getBusinessKey())
+                .addValue("p_additional_data", state.getAdditionalData())
                 .addValue("p_status", state.getStatus().name())
                 .addValue("p_current_stage", state.getCurrentStage())
                 .addValue("p_start_time", state.getStartTime())
@@ -103,6 +104,7 @@ public class ProcessRepository {
         dto.setProcessInstanceId(rs.getString("process_instance_id"));
         dto.setProcessDefinitionKey(rs.getString("process_definition_key"));
         dto.setBusinessKey(rs.getString("business_key"));
+        dto.setAdditionalData(rs.getString("additional_data"));
         dto.setStatus(ProcessStatus.valueOf(rs.getString("status")));
         dto.setCurrentStage(rs.getInt("current_stage"));
         dto.setStartTime(toLocalDateTime(rs.getTimestamp("start_time")));

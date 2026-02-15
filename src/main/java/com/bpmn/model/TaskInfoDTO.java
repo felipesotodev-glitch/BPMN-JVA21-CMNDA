@@ -8,6 +8,7 @@ public class TaskInfoDTO {
     private String taskId;
     private String processInstanceId;
     private String businessKey;
+    private String additionalData;
     private int stageNumber;
     private String stageName;
     private String assignee;
@@ -42,6 +43,14 @@ public class TaskInfoDTO {
 
     public void setBusinessKey(String businessKey) {
         this.businessKey = businessKey;
+    }
+
+    public String getAdditionalData() {
+        return additionalData;
+    }
+
+    public void setAdditionalData(String additionalData) {
+        this.additionalData = additionalData;
     }
 
     public int getStageNumber() {
