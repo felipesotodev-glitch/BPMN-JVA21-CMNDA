@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.Instant;
 import java.util.Map;
 
+/// Punto de salud para monitoreo externo (e.g. Kubernetes, ELB).
 @RestController
 @RequestMapping("/api/process")
 public class HealthController {
