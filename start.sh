@@ -9,28 +9,26 @@ echo "=== Iniciando BPMN Approval System ==="
 echo "Profile: ${SPRING_PROFILES_ACTIVE:-railway}"
 echo "Port: ${PORT:-8080}"
 
-# --- Si Railway provee MYSQL_URL pero no las variables individuales, parsearlas ---
-# Railway MYSQL_URL format: mysql://user:password@host:port/database
-if [ -n "$MYSQL_URL" ] && [ -z "$MYSQLHOST" ]; then
-    echo "Detectada MYSQL_URL, extrayendo variables individuales..."
-    export MYSQLHOST=$(echo "$MYSQL_URL" | sed -E 's|mysql://[^@]+@([^:]+):[0-9]+/.*|\1|')
-    export MYSQLPORT=$(echo "$MYSQL_URL" | sed -E 's|mysql://[^@]+@[^:]+:([0-9]+)/.*|\1|')
-    export MYSQLDATABASE=$(echo "$MYSQL_URL" | sed -E 's|mysql://[^@]+@[^/]+/([^?]+).*|\1|')
-    export MYSQLUSER=$(echo "$MYSQL_URL" | sed -E 's|mysql://([^:]+):.*|\1|')
-    export MYSQLPASSWORD=$(echo "$MYSQL_URL" | sed -E 's|mysql://[^:]+:([^@]+)@.*|\1|')
-    echo "Parsed - Host: $MYSQLHOST, Port: $MYSQLPORT, DB: $MYSQLDATABASE, User: $MYSQLUSER"
+# --- Extraer host y port de DATABASE_URL para wait-for-db ---
+# DATABASE_URL format: jdbc:mysql://user:pass@host:port/database?params
+DB_HOST=""
+DB_PORT=""
+if [ -n "$DATABASE_URL" ]; then
+    # Extraer host y port del JDBC URL
+    DB_HOST=$(echo "$DATABASE_URL" | sed -E 's|jdbc:mysql://[^@]*@([^:]+):[0-9]+/.*|\1|')
+    DB_PORT=$(echo "$DATABASE_URL" | sed -E 's|jdbc:mysql://[^@]*@[^:]+:([0-9]+)/.*|\1|')
+    echo "Database URL detectada"
+    echo "  DB Host: $DB_HOST"
+    echo "  DB Port: $DB_PORT"
+    echo "  DB User: ${MYSQL_USER:-No configurado}"
+else
+    echo "DATABASE_URL: No configurada"
 fi
-
-# Mostrar info de conexion MySQL (sin password)
-echo "MySQL Host: ${MYSQLHOST:-No configurado}"
-echo "MySQL Port: ${MYSQLPORT:-No configurado}"
-echo "MySQL DB: ${MYSQLDATABASE:-No configurado}"
-echo "MySQL User: ${MYSQLUSER:-No configurado}"
 
 # --- Esperar a que MySQL este disponible ---
 wait_for_mysql() {
-    local host="${MYSQLHOST:-localhost}"
-    local port="${MYSQLPORT:-3306}"
+    local host="$1"
+    local port="$2"
     local max_attempts=30
     local attempt=1
     local wait_seconds=5
@@ -54,11 +52,11 @@ wait_for_mysql() {
     return 0
 }
 
-# Solo esperar si hay variables de Railway configuradas
-if [ -n "$MYSQLHOST" ]; then
-    wait_for_mysql
+# Solo esperar si se pudo extraer host/port de DATABASE_URL
+if [ -n "$DB_HOST" ] && [ -n "$DB_PORT" ]; then
+    wait_for_mysql "$DB_HOST" "$DB_PORT"
 else
-    echo "Variables MYSQLHOST no detectadas, saltando wait-for-db"
+    echo "No se pudo determinar host/port de MySQL, saltando wait-for-db"
 fi
 
 # Buscar el JAR: primero app.jar (Dockerfile), luego en target/ (nixpacks)
@@ -93,7 +91,7 @@ echo "Java version:"
 java -version
 
 echo "Environment variables:"
-env | grep -E "(SPRING|MYSQL|CAMUNDA|PORT|FRONTEND)" | grep -v PASSWORD | sort || true
+env | grep -E "(SPRING|DATABASE|MYSQL|CAMUNDA|PORT|FRONTEND)" | grep -v PASSWORD | grep -v DATABASE_URL | sort || true
 
 echo "Memory info:"
 free -h 2>/dev/null || echo "free command not available"
