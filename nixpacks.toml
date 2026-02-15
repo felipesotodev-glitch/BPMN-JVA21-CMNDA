@@ -1,0 +1,10 @@
+[phases.build]
+cmds = [
+    "mvn -DoutputFile=target/mvn-dependency-list.log -B -DskipTests clean package"
+]
+
+[phases.setup]
+nixPkgs = ["curl", "bash", "maven", "temurin-bin-21"]
+
+[start]
+cmd = "chmod +x start.sh && ./start.sh"

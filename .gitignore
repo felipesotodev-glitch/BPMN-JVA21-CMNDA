@@ -20,3 +20,9 @@ Thumbs.db
 # === Temp ===
 *.tmp
 *.bak
+
+# === Railway ===
+.env.railway
+railway-env-variables.txt
+
+backend/

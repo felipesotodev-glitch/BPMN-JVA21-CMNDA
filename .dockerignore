@@ -1,0 +1,44 @@
+# === Logs ===
+**/logs/
+*.log
+
+# === Java / Maven ===
+**/target/
+!target/BPMN-JVA21-CMNDA-*.jar
+*.class
+
+# === IDE ===
+.idea/
+*.iml
+.vscode/
+*.swp
+
+# === OS ===
+Thumbs.db
+.DS_Store
+
+# === Temp ===
+*.tmp
+*.bak
+
+# === Git ===
+.git
+.gitignore
+
+# === Railway / Config ===
+.env.railway
+.env.railway.example
+railway-env-variables.txt
+
+# === Documentation ===
+DOC/
+*.md
+!README.md
+
+# === Backend subfolder (proyecto diferente) ===
+backend/
+
+# === Otros ===
+start-backend.bat
+Dockerfile.backup
+nixpacks.toml
