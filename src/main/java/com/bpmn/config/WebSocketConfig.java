@@ -23,8 +23,25 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         String[] origins = allowedOrigins.split(",");
-        registry.addEndpoint("/ws")
-                .setAllowedOrigins(origins)
-                .withSockJS();
+        // Separar origenes exactos de patrones con wildcard
+        java.util.List<String> exact = new java.util.ArrayList<>();
+        java.util.List<String> patterns = new java.util.ArrayList<>();
+        for (String origin : origins) {
+            String trimmed = origin.trim();
+            if (trimmed.contains("*")) {
+                patterns.add(trimmed);
+            } else {
+                exact.add(trimmed);
+            }
+        }
+
+        var endpoint = registry.addEndpoint("/ws");
+        if (!exact.isEmpty()) {
+            endpoint.setAllowedOrigins(exact.toArray(new String[0]));
+        }
+        if (!patterns.isEmpty()) {
+            endpoint.setAllowedOriginPatterns(patterns.toArray(new String[0]));
+        }
+        endpoint.withSockJS();
     }
 }

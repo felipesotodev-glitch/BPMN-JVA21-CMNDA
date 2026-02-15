@@ -18,18 +18,37 @@ public class CorsConfig {
             @Override
             public void addCorsMappings(CorsRegistry registry) {
                 String[] origins = allowedOrigins.split(",");
-                registry.addMapping("/api/**")
-                        .allowedOrigins(origins)
+                // Separar origenes exactos de patrones con wildcard (*)
+                java.util.List<String> exact = new java.util.ArrayList<>();
+                java.util.List<String> patterns = new java.util.ArrayList<>();
+                for (String origin : origins) {
+                    String trimmed = origin.trim();
+                    if (trimmed.contains("*")) {
+                        patterns.add(trimmed);
+                    } else {
+                        exact.add(trimmed);
+                    }
+                }
+
+                var apiMapping = registry.addMapping("/api/**")
                         .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                         .allowedHeaders("*")
                         .allowCredentials(true)
                         .maxAge(3600);
-                // WebSocket endpoint CORS
-                registry.addMapping("/ws/**")
-                        .allowedOrigins(origins)
+
+                var wsMapping = registry.addMapping("/ws/**")
                         .allowedMethods("GET", "POST", "OPTIONS")
                         .allowedHeaders("*")
                         .allowCredentials(true);
+
+                if (!exact.isEmpty()) {
+                    apiMapping.allowedOrigins(exact.toArray(new String[0]));
+                    wsMapping.allowedOrigins(exact.toArray(new String[0]));
+                }
+                if (!patterns.isEmpty()) {
+                    apiMapping.allowedOriginPatterns(patterns.toArray(new String[0]));
+                    wsMapping.allowedOriginPatterns(patterns.toArray(new String[0]));
+                }
             }
         };
     }
