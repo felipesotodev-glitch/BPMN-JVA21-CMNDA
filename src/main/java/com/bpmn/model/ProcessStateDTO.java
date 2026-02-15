@@ -10,6 +10,7 @@ public class ProcessStateDTO {
     private String processInstanceId;
     private String processDefinitionKey;
     private String businessKey;
+    private String additionalData;
     private ProcessStatus status;
     private int currentStage;
 
@@ -51,6 +52,14 @@ public class ProcessStateDTO {
 
     public void setBusinessKey(String businessKey) {
         this.businessKey = businessKey;
+    }
+
+    public String getAdditionalData() {
+        return additionalData;
+    }
+
+    public void setAdditionalData(String additionalData) {
+        this.additionalData = additionalData;
     }
 
     public ProcessStatus getStatus() {

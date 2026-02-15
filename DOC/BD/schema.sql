@@ -3,7 +3,7 @@
 -- Base de datos: MySQL 8.x
 -- Servidor: localhost:3306
 -- Usuario: root / 12345678
--- Ultima actualizacion: 2026-02-14
+-- Ultima actualizacion: 2026-02-15
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS process_state (
     process_instance_id     VARCHAR(64)  NOT NULL UNIQUE,
     process_definition_key  VARCHAR(64)  NOT NULL,
     business_key            VARCHAR(100) NOT NULL,
+    additional_data         TEXT         NULL,
     status                  ENUM('INITIATED','IN_PROGRESS','COMPLETED','REJECTED','CANCELLED') NOT NULL,
     current_stage           INT          NOT NULL DEFAULT 1,
     start_time              DATETIME     NOT NULL,
@@ -76,6 +77,7 @@ BEGIN
         ps.process_instance_id,
         ps.process_definition_key,
         ps.business_key,
+        ps.additional_data,
         ps.status,
         ps.current_stage,
         ps.start_time,
@@ -108,6 +110,7 @@ BEGIN
         ps.process_instance_id,
         ps.process_definition_key,
         ps.business_key,
+        ps.additional_data,
         ps.status,
         ps.current_stage,
         ps.start_time,
@@ -130,6 +133,7 @@ CREATE PROCEDURE sp_process_save_state(
     IN p_process_instance_id VARCHAR(64),
     IN p_process_definition_key VARCHAR(64),
     IN p_business_key VARCHAR(100),
+    IN p_additional_data TEXT,
     IN p_status VARCHAR(20),
     IN p_current_stage INT,
     IN p_start_time DATETIME,
@@ -138,14 +142,15 @@ CREATE PROCEDURE sp_process_save_state(
 BEGIN
     INSERT INTO process_state (
         process_instance_id, process_definition_key, business_key,
-        status, current_stage, start_time, end_time
+        additional_data, status, current_stage, start_time, end_time
     ) VALUES (
         p_process_instance_id, p_process_definition_key, p_business_key,
-        p_status, p_current_stage, p_start_time, p_end_time
+        p_additional_data, p_status, p_current_stage, p_start_time, p_end_time
     )
     ON DUPLICATE KEY UPDATE
         status = p_status,
         current_stage = p_current_stage,
+        additional_data = COALESCE(p_additional_data, additional_data),
         end_time = p_end_time;
 END //
 DELIMITER ;
@@ -242,6 +247,7 @@ BEGIN
         si.task_id,
         si.process_instance_id,
         ps.business_key,
+        ps.additional_data,
         si.stage_number,
         si.stage_name,
         si.assignee,
