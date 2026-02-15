@@ -4,7 +4,7 @@ public class StartProcessRequestDTO {
 
     private String businessKey;
     private String description;
-    private String additionalData; // JSON string libre
+    private Object additionalData; // Acepta String o JSON Object
 
     public StartProcessRequestDTO() {
     }
@@ -27,11 +27,29 @@ public class StartProcessRequestDTO {
         this.description = description;
     }
 
-    public String getAdditionalData() {
+    public Object getAdditionalData() {
         return additionalData;
     }
 
-    public void setAdditionalData(String additionalData) {
+    public void setAdditionalData(Object additionalData) {
         this.additionalData = additionalData;
+    }
+
+    /**
+     * Retorna additionalData como String.
+     * Si es un objeto, lo serializa a JSON string.
+     */
+    public String getAdditionalDataAsString() {
+        if (additionalData == null) {
+            return null;
+        }
+        if (additionalData instanceof String) {
+            return (String) additionalData;
+        }
+        try {
+            return new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(additionalData);
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            return additionalData.toString();
+        }
     }
 }

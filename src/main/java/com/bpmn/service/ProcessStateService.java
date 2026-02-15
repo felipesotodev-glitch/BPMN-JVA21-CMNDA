@@ -63,7 +63,7 @@ public class ProcessStateService {
         Map<String, Object> variables = new HashMap<>();
         variables.put("businessKey", request.getBusinessKey());
         variables.put("description", request.getDescription());
-        variables.put("additionalData", request.getAdditionalData());
+        variables.put("additionalData", request.getAdditionalDataAsString());
         variables.put("initiator", "admin");
 
         // Iniciar instancia en Camunda.
