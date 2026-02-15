@@ -8,8 +8,58 @@ set -e  # Exit on any error
 echo "=== Iniciando BPMN Approval System ==="
 echo "Profile: ${SPRING_PROFILES_ACTIVE:-railway}"
 echo "Port: ${PORT:-8080}"
-echo "Database URL: ${DATABASE_URL:-No configurada}"
-echo "MySQL User: ${MYSQL_USER:-No configurado}"
+
+# --- Si Railway provee MYSQL_URL pero no las variables individuales, parsearlas ---
+# Railway MYSQL_URL format: mysql://user:password@host:port/database
+if [ -n "$MYSQL_URL" ] && [ -z "$MYSQLHOST" ]; then
+    echo "Detectada MYSQL_URL, extrayendo variables individuales..."
+    export MYSQLHOST=$(echo "$MYSQL_URL" | sed -E 's|mysql://[^@]+@([^:]+):[0-9]+/.*|\1|')
+    export MYSQLPORT=$(echo "$MYSQL_URL" | sed -E 's|mysql://[^@]+@[^:]+:([0-9]+)/.*|\1|')
+    export MYSQLDATABASE=$(echo "$MYSQL_URL" | sed -E 's|mysql://[^@]+@[^/]+/([^?]+).*|\1|')
+    export MYSQLUSER=$(echo "$MYSQL_URL" | sed -E 's|mysql://([^:]+):.*|\1|')
+    export MYSQLPASSWORD=$(echo "$MYSQL_URL" | sed -E 's|mysql://[^:]+:([^@]+)@.*|\1|')
+    echo "Parsed - Host: $MYSQLHOST, Port: $MYSQLPORT, DB: $MYSQLDATABASE, User: $MYSQLUSER"
+fi
+
+# Mostrar info de conexion MySQL (sin password)
+echo "MySQL Host: ${MYSQLHOST:-No configurado}"
+echo "MySQL Port: ${MYSQLPORT:-No configurado}"
+echo "MySQL DB: ${MYSQLDATABASE:-No configurado}"
+echo "MySQL User: ${MYSQLUSER:-No configurado}"
+
+# --- Esperar a que MySQL este disponible ---
+wait_for_mysql() {
+    local host="${MYSQLHOST:-localhost}"
+    local port="${MYSQLPORT:-3306}"
+    local max_attempts=30
+    local attempt=1
+    local wait_seconds=5
+
+    echo "Esperando conexion MySQL en ${host}:${port}..."
+
+    while [ $attempt -le $max_attempts ]; do
+        # Intentar conexion TCP al puerto de MySQL
+        if (echo > /dev/tcp/$host/$port) 2>/dev/null; then
+            echo "MySQL disponible en ${host}:${port} (intento $attempt)"
+            return 0
+        fi
+
+        echo "Intento $attempt/$max_attempts: MySQL no disponible. Reintentando en ${wait_seconds}s..."
+        sleep $wait_seconds
+        attempt=$((attempt + 1))
+    done
+
+    echo "WARN: No se pudo verificar MySQL en ${host}:${port} despues de $max_attempts intentos."
+    echo "Continuando inicio de la aplicacion de todas formas..."
+    return 0
+}
+
+# Solo esperar si hay variables de Railway configuradas
+if [ -n "$MYSQLHOST" ]; then
+    wait_for_mysql
+else
+    echo "Variables MYSQLHOST no detectadas, saltando wait-for-db"
+fi
 
 # Buscar el JAR: primero app.jar (Dockerfile), luego en target/ (nixpacks)
 if [ -f "app.jar" ]; then
@@ -43,7 +93,7 @@ echo "Java version:"
 java -version
 
 echo "Environment variables:"
-env | grep -E "(SPRING|DATABASE|MYSQL|CAMUNDA|PORT|FRONTEND)" | sort || true
+env | grep -E "(SPRING|MYSQL|CAMUNDA|PORT|FRONTEND)" | grep -v PASSWORD | sort || true
 
 echo "Memory info:"
 free -h 2>/dev/null || echo "free command not available"
