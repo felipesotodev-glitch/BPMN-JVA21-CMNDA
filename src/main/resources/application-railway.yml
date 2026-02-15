@@ -5,11 +5,10 @@
 
 spring:
   datasource:
-    # Railway provee MYSQLHOST, MYSQLPORT, MYSQLDATABASE, MYSQLUSER, MYSQLPASSWORD
-    # start.sh parsea MYSQL_URL a estas variables si Railway solo provee la URL
-    url: jdbc:mysql://${MYSQLHOST:localhost}:${MYSQLPORT:3306}/${MYSQLDATABASE:bpmn_approval}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&connectTimeout=60000&socketTimeout=60000&useUnicode=true&characterEncoding=UTF-8&autoReconnect=true&failOverReadOnly=false&maxReconnects=5
-    username: ${MYSQLUSER:root}
-    password: ${MYSQLPASSWORD:12345678}
+    # Railway provee DATABASE_URL como JDBC URL completa, MYSQL_USER y MYSQL_PASSWORD
+    url: ${DATABASE_URL:jdbc:mysql://localhost:3306/bpmn_approval?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&connectTimeout=60000&socketTimeout=60000&useUnicode=true&characterEncoding=UTF-8&autoReconnect=true&failOverReadOnly=false&maxReconnects=5}
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:12345678}
     driver-class-name: com.mysql.cj.jdbc.Driver
     hikari:
       maximum-pool-size: ${DB_POOL_SIZE:5}
